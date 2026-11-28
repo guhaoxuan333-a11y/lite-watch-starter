@@ -34,10 +34,6 @@
   
   "module": {
     
-    "package": "com.example.m3musicplayer",
-    
-    "name": ".MyApplication",
-    
     "deviceType": [
       
       "liteWearable"
@@ -64,9 +60,7 @@
         
         "label": "M3音乐",
         
-        "type": "page",
-        
-        "launchType": "standard"
+        "type": "page"
         
       }
       
@@ -101,9 +95,6 @@
   }
   
 }
-
-
-
 
 
 
