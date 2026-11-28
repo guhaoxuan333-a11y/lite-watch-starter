@@ -22,7 +22,6 @@
     height: 454px;
 }
 
-/* 仅用于接收表冠 rotation({focus:true}) 焦点的隐形代理滑条 */
 .vol-crown-proxy {
     width: 2px;
     height: 2px;
@@ -50,7 +49,6 @@
     text-align: center;
 }
 
-/* ===== 视图 0：M3 播放主屏样式 ===== */
 .view-box {
     width: 454px;
     height: 454px;
@@ -76,7 +74,6 @@
     color: #A8C7FA;
     text-align: center;
     text-overflow: ellipsis;
-    max-lines: 1;
 }
 
 .info-box {
@@ -95,7 +92,6 @@
     color: #FFFFFF;
     text-align: center;
     text-overflow: ellipsis;
-    max-lines: 1;
 }
 
 .artist {
@@ -106,7 +102,6 @@
     text-align: center;
     margin-top: 4px;
     text-overflow: ellipsis;
-    max-lines: 1;
 }
 
 .mini-lyric-box {
@@ -126,7 +121,6 @@
     color: #D3E3FD;
     text-align: center;
     text-overflow: ellipsis;
-    max-lines: 1;
 }
 
 .time-pill {
@@ -199,7 +193,6 @@
     color: #D3DDF0;
 }
 
-/* ===== 视图 1~4：华为鸿蒙穿戴官方 UI 样式 ===== */
 .hw-page {
     width: 454px;
     height: 454px;
@@ -271,7 +264,6 @@
     color: #999999;
     margin-top: 4px;
     text-overflow: ellipsis;
-    max-lines: 1;
 }
 
 .hw-item-title-sm {
@@ -288,7 +280,6 @@
     color: #999999;
     margin-top: 4px;
     text-overflow: ellipsis;
-    max-lines: 1;
 }
 
 .hw-arrow {
@@ -320,7 +311,6 @@
     font-size: 22px;
     color: #FFFFFF;
     text-overflow: ellipsis;
-    max-lines: 1;
 }
 
 .hw-footer {
@@ -389,7 +379,6 @@
     color: #7D828C;
     text-align: center;
     text-overflow: ellipsis;
-    max-lines: 2;
 }
 
 .hw-lyric-focus {
@@ -412,7 +401,6 @@
     color: #FFFFFF;
     text-align: center;
     text-overflow: ellipsis;
-    max-lines: 2;
 }
 
 .anchor-bar {
@@ -441,7 +429,6 @@
     color: #FFFFFF;
     text-align: center;
     text-overflow: ellipsis;
-    max-lines: 1;
 }
 
 .hw-about-head {
@@ -516,5 +503,4 @@
     color: #FFFFFF;
     margin-top: 4px;
     text-overflow: ellipsis;
-    max-lines: 1;
 }

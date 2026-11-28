@@ -115,7 +115,7 @@
                 <div class="hw-card">
                     <div class="hw-card-col">
                         <text class="hw-item-title">关于</text>
-                        <text class="hw-item-sub">v2.1.0 · 规范与内存</text>
+                        <text class="hw-item-sub">v2.2.0 · 规范与内存</text>
                     </div>
                     <text class="hw-arrow">&gt;</text>
                 </div>
@@ -162,7 +162,6 @@
                 <text class="lyric-dim">{{ lrcN }}</text>
             </div>
 
-            <!-- 特定锚点歌词快捷跳转栏（仅当切片开启且当前曲目含锚点时展示，零 Seek） -->
             <div class="anchor-bar" if="{{ hasAnc }}">
                 <div class="anchor-chip" for="{{ anchors }}" style="background-color: {{ $item.c }};" onclick="jumpAnc($idx)">
                     <text class="anchor-chip-text">{{ $item.t }}</text>
@@ -194,7 +193,7 @@
                         <text class="hw-app-badge-txt">♪</text>
                     </div>
                     <text class="hw-app-name">M3 轻智能音乐</text>
-                    <text class="hw-app-ver">版本 2.1.0</text>
+                    <text class="hw-app-ver">版本 2.2.0</text>
                 </div>
             </list-item>
 

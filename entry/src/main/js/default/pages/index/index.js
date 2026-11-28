@@ -1,6 +1,6 @@
 import audio from '@system.audio';
 import file from '@system.file';
-// 华为轻智能手表 48 KB 堆内存防 OOM 硬性预算（v2.1.0 接入官方播控中心 cur_playlist）
+// 华为轻智能手表 48 KB 堆内存防 OOM 硬性预算（v2.2.0 接入官方播控中心 cur_playlist）
 var DIR = 'internal://app/music';
 var CUR_PL_URI = 'internal://app/cur_playlist';
 var RAW_PFX = 'internal://app/rawfile/';
@@ -45,7 +45,6 @@ function parseSegMeta(base) {
     return { key: base, seg: -1 };
 }
 
-// 将 ASCII 内置示例文件名映射为友好中文标题（规避真机 rawfile 非 ASCII 兼容问题）
 function mapDemoMeta(key) {
     if (key === 'demo') return { t: 'M3 切片演示曲', a: '内置和弦切片' };
     if (key === 'starlight') return { t: '星河漫步', a: '轻智能乐团' };
@@ -54,7 +53,6 @@ function mapDemoMeta(key) {
     return null;
 }
 
-// 清理华为播控中心播放列表分隔符（英文逗号与分号），防止解析错位
 function safeCsv(str, maxLen) {
     if (!str) return '未知';
     var out = '';
@@ -66,7 +64,6 @@ function safeCsv(str, maxLen) {
     return out ? out : '未知';
 }
 
-// 零 split、零对象、流式 indexOf LRC 解析器（同步提取 [#0]~[#7] 切片锚点）
 function parseLrcStream(txt, outT, outS, outA) {
     outT.length = 0;
     outS.length = 0;
@@ -188,6 +185,7 @@ export default {
     _play: false,
     _retM: false,
     _plFlip: false,
+
     onInit() {
         this._keys = [];
         this._segs = [];
@@ -552,9 +550,6 @@ export default {
         });
     },
 
-    // 按华为轻智能手表官方音乐服务规范写入双缓冲播放列表并更新 internal://app/cur_playlist
-    // 格式：音乐文件名,音乐类型(1=MP3),是否加密(0),总时长(秒),歌曲名,歌手名;
-    // 官方规则：未填写歌曲名和歌手名时，播放不会入驻系统播控中心
     syncCurPlaylist() {
         var n = this._segs ? this._segs.length : 0;
         if (n === 0) return;
@@ -673,60 +668,58 @@ export default {
         }
     },
 
-    onVolChange(e) {
-        if (!e || e.progress === undefined) return;
-        var v = Math.max(0, Math.min(100, Math.floor(e.progress)));
-        this.vol = v;
-        try { audio.volume = v / 100; } catch (err) {}
-        this.volTxt = '音量 ' + v + '%';
-        this.showVol = true;
-        if (this._volTmr) clearTimeout(this._volTmr);
-        var s = this;
-        this._volTmr = setTimeout(function () {
-            s.showVol = false;
-            s._volTmr = null;
-        }, 1500);
+    prev() { if (this._segs.length > 0) this.load(this._idx - 1, true); },
+    next() { if (this._segs.length > 0) this.load(this._idx + 1, true); },
+
+    pick(i) {
+        this.load(i, true);
+        this.goPlay();
     },
 
-    switchView(v) {
-        this.view = v;
+    goPlay() {
+        this.view = 0;
         this.applyCrownFocus();
-        if (v === 0) {
-            var s = this;
-            setTimeout(function () { s.drawPoly(s._prog < 0 ? 0 : s._prog, true); }, 60);
-        }
+        var s = this;
+        setTimeout(function () { s.drawPoly(s._prog < 0 ? 0 : s._prog, true); }, 50);
     },
+
+    goMenu() { this.view = 1; this.applyCrownFocus(); },
+    goList() { this.buildListView(); this.view = 2; this.applyCrownFocus(); },
+    goAbout() { this.view = 4; this.applyCrownFocus(); },
+    openLrcP() { this._retM = false; this.view = 3; this.applyCrownFocus(); },
+    openLrcM() { this._retM = true; this.view = 3; this.applyCrownFocus(); },
+    backLrc() { if (this._retM) this.goMenu(); else this.goPlay(); },
+    rescan() { this.initFs(true); },
 
     onLoopSw(e) {
-        this.isLoop = !!(e && e.checked);
+        this.isLoop = Boolean(e && e.checked);
         this.mLoop = this.isLoop ? '单曲循环' : '列表循环';
     },
 
     onSliceSw(e) {
-        this.isSlice = !!(e && e.checked);
-        this.mSlice = this.isSlice ? '已开启锚点' : '已关闭切片';
-        this._idx = 0;
-        this.buildAnchors();
+        this.isSlice = Boolean(e && e.checked);
+        this.mSlice = this.isSlice ? '已开启锚点' : '单文件顺播';
         this.scan(false);
     },
 
     onMediaCenterSw(e) {
-        this.isMediaCenter = !!(e && e.checked);
-        this.mMc = this.isMediaCenter ? '系统播控中心展示' : '已关闭常驻';
+        this.isMediaCenter = Boolean(e && e.checked);
+        this.mMc = this.isMediaCenter ? '系统播控中心展示' : '已关闭入驻';
         this.syncCurPlaylist();
     },
-    prev() { this.load(this._idx - 1, true); },
-    next() { this.load(this._idx + 1, true); },
-    goPlay() { this.switchView(0); },
-    goMenu() { this.switchView(1); },
-    goList() { this.buildListView(); this.switchView(2); },
-    openLrcP() { this._retM = false; this.switchView(3); },
-    openLrcM() { this._retM = true; this.switchView(3); },
-    backLrc() { this.switchView(this._retM ? 1 : 0); },
-    goAbout() { this.switchView(4); },
-    rescan() { this.initFs(true); },
-    pick(i) {
-        this.load(i, true);
-        this.switchView(0);
+
+    onVolChange(e) {
+        if (!e || e.progress === undefined) return;
+        var v = Math.max(0, Math.min(100, Math.round(e.progress)));
+        this.vol = v;
+        this.volTxt = '音量 ' + v + '%';
+        this.showVol = true;
+        try { audio.volume = v / 100; } catch (err) {}
+        var s = this;
+        if (this._volTmr) clearTimeout(this._volTmr);
+        this._volTmr = setTimeout(function () {
+            s.showVol = false;
+            s._volTmr = null;
+        }, 1400);
     }
 };
