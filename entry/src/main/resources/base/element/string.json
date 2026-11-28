@@ -1,16 +1,16 @@
-﻿{
+{
   "string": [
     {
-      "name": "module_desc",
-      "value": "schedule module"
-    },
-    {
-      "name": "MainAbility_desc",
-      "value": "course schedule"
+      "name": "app_name",
+      "value": "M3音乐"
     },
     {
       "name": "MainAbility_label",
-      "value": "课程表"
+      "value": "M3音乐"
+    },
+    {
+      "name": "MainAbility_desc",
+      "value": "华为轻智能手表M3音乐播放器"
     }
   ]
 }
