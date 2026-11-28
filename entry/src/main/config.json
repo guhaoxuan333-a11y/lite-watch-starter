@@ -1,65 +1,180 @@
 {
+  
   "app": {
+    
     "bundleName": "com.example.m3musicplayer",
+    
     "vendor": "example",
+    
     "version": {
+      
       "code": 2020000,
+      
       "name": "2.2.0"
+      
     },
+    
     "apiVersion": {
+      
       "compatible": 10,
+      
       "target": 12,
+      
       "releaseType": "Release"
+      
     }
+    
   },
+  
   "deviceConfig": {
+    
     "default": {},
+    
     "liteWearable": {}
+    
   },
+  
   "module": {
-    "package": "com.example.m3musicplayer",
-    "name": ".MyApplication",
-    "mainAbility": "default",
+    
     "deviceType": [
+      
       "liteWearable"
+      
     ],
+    
     "distro": {
+      
       "deliveryWithInstall": true,
+      
       "moduleName": "entry",
+      
       "moduleType": "entry"
+      
     },
+    
     "abilities": [
+      
       {
+        
         "name": "default",
+        
         "icon": "$media:icon",
+        
         "label": "$string:MainAbility_label",
+        
         "description": "$string:MainAbility_desc",
+        
         "type": "page",
+        
         "visible": true,
-        "launchType": "standard",
+        
         "skills": [
+          
           {
+            
             "entities": [
+              
               "entity.system.home"
+              
             ],
+            
             "actions": [
+              
               "action.system.home"
+              
             ]
+            
           }
+          
         ]
+        
       }
+      
     ],
+    
     "js": [
+      
       {
+        
         "pages": [
+          
           "pages/index/index"
+          
         ],
+        
         "name": "default",
+        
         "window": {
+          
           "designWidth": 454,
+          
           "autoDesignWidth": false
+          
         }
+        
       }
+      
     ]
+    
   }
+  
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
