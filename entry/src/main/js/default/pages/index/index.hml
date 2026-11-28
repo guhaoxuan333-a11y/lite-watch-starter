@@ -1,0 +1,243 @@
+<div class="container">
+    <!-- 视图 0：M3 音乐播放主界面（静态模糊底图 + 外圈十六边形环形进度 + 规范表冠音量代理） -->
+    <stack class="view-stack" if="{{ view == 0 }}">
+        <image class="bg-blur" src="/common/bg_blur.png"></image>
+        <canvas ref="polyCanvas" class="poly-canvas"></canvas>
+        <!-- 合规表冠焦点代理组件：仅 slider/list/swiper 支持 rotation({focus:true}) -->
+        <slider ref="volSlider" class="vol-crown-proxy" min="0" max="100" value="{{ vol }}" onchange="onVolChange"></slider>
+        <div class="view-box">
+            <div class="status-pill">
+                <text class="status-text">{{ status }}</text>
+            </div>
+
+            <div class="info-box">
+                <text class="title">{{ title }}</text>
+                <text class="artist">{{ artist }}</text>
+            </div>
+
+            <div class="mini-lyric-box" onclick="openLrcP">
+                <text class="mini-lyric-text">{{ lrcMini }}</text>
+            </div>
+
+            <text class="time-pill">{{ timeTxt }}</text>
+
+            <div class="controls">
+                <div class="btn-sub" onclick="prev">
+                    <text class="btn-sub-text">上一首</text>
+                </div>
+
+                <div class="btn-main" onclick="toggle">
+                    <text class="btn-main-text">{{ btnTxt }}</text>
+                </div>
+
+                <div class="btn-sub" onclick="next">
+                    <text class="btn-sub-text">下一首</text>
+                </div>
+            </div>
+
+            <div class="bottom-bar">
+                <div class="pill-btn" onclick="goMenu">
+                    <text class="pill-btn-text">菜单</text>
+                </div>
+            </div>
+        </div>
+        <div class="vol-hud" if="{{ showVol }}">
+            <text class="vol-hud-text">{{ volTxt }}</text>
+        </div>
+    </stack>
+
+    <!-- 视图 1：华为官方 UI 风格二级菜单（list 表冠滚动 + 原生 switch 组件） -->
+    <div class="hw-page" if="{{ view == 1 }}">
+        <text class="hw-page-title">更多</text>
+
+        <list ref="menuList" class="hw-list">
+            <list-item class="hw-item" onclick="openLrcM">
+                <div class="hw-card">
+                    <div class="hw-card-col">
+                        <text class="hw-item-title">同步歌词</text>
+                        <text class="hw-item-sub">{{ mLrc }}</text>
+                    </div>
+                    <text class="hw-arrow">&gt;</text>
+                </div>
+            </list-item>
+
+            <list-item class="hw-item" onclick="goList">
+                <div class="hw-card">
+                    <div class="hw-card-col">
+                        <text class="hw-item-title">播放列表</text>
+                        <text class="hw-item-sub">{{ mList }}</text>
+                    </div>
+                    <text class="hw-arrow">&gt;</text>
+                </div>
+            </list-item>
+
+            <list-item class="hw-item" onclick="rescan">
+                <div class="hw-card">
+                    <div class="hw-card-col">
+                        <text class="hw-item-title">添加音频 / 歌词</text>
+                        <text class="hw-item-sub">{{ mScan }}</text>
+                    </div>
+                    <text class="hw-arrow">&gt;</text>
+                </div>
+            </list-item>
+
+            <list-item class="hw-item">
+                <div class="hw-card">
+                    <div class="hw-card-col-sm">
+                        <text class="hw-item-title-sm">单曲循环</text>
+                        <text class="hw-item-sub-sm">{{ mLoop }}</text>
+                    </div>
+                    <switch class="hw-sw" checked="{{ isLoop }}" onchange="onLoopSw"></switch>
+                </div>
+            </list-item>
+
+            <list-item class="hw-item">
+                <div class="hw-card">
+                    <div class="hw-card-col-sm">
+                        <text class="hw-item-title-sm">切片跳转</text>
+                        <text class="hw-item-sub-sm">{{ mSlice }}</text>
+                    </div>
+                    <switch class="hw-sw" checked="{{ isSlice }}" onchange="onSliceSw"></switch>
+                </div>
+            </list-item>
+
+            <list-item class="hw-item">
+                <div class="hw-card">
+                    <div class="hw-card-col-sm">
+                        <text class="hw-item-title-sm">播控中心常驻</text>
+                        <text class="hw-item-sub-sm">{{ mMc }}</text>
+                    </div>
+                    <switch class="hw-sw" checked="{{ isMediaCenter }}" onchange="onMediaCenterSw"></switch>
+                </div>
+            </list-item>
+
+            <list-item class="hw-item" onclick="goAbout">
+                <div class="hw-card">
+                    <div class="hw-card-col">
+                        <text class="hw-item-title">关于</text>
+                        <text class="hw-item-sub">v2.1.0 · 规范与内存</text>
+                    </div>
+                    <text class="hw-arrow">&gt;</text>
+                </div>
+            </list-item>
+        </list>
+
+        <div class="hw-footer">
+            <div class="hw-btn" onclick="goPlay">
+                <text class="hw-btn-text">返回</text>
+            </div>
+        </div>
+    </div>
+
+    <!-- 视图 2：华为官方 UI 风格播放列表（list 获焦响应表冠滚动） -->
+    <div class="hw-page" if="{{ view == 2 }}">
+        <text class="hw-page-title">播放列表</text>
+
+        <list ref="trackList" class="hw-list">
+            <list-item class="hw-item" for="{{ list }}" onclick="pick($idx)">
+                <div class="hw-track-card" style="background-color: {{ $item.c }};">
+                    <text class="hw-track-name">{{ $item.n }}</text>
+                </div>
+            </list-item>
+        </list>
+
+        <div class="hw-footer">
+            <div class="hw-btn" onclick="goMenu">
+                <text class="hw-btn-text">返回</text>
+            </div>
+        </div>
+    </div>
+
+    <!-- 视图 3：华为官方 UI 风格全屏同步歌词（三行聚焦 + 鸿蒙蓝高亮 + 锚点胶囊） -->
+    <stack class="view-stack" if="{{ view == 3 }}">
+        <slider ref="lrcVolSlider" class="vol-crown-proxy" min="0" max="100" value="{{ vol }}" onchange="onVolChange"></slider>
+        <div class="hw-page">
+            <text class="hw-page-title">同步歌词</text>
+
+            <div class="lyrics-stage">
+                <text class="lyric-dim">{{ lrcP }}</text>
+                <div class="hw-lyric-focus">
+                    <text class="lyric-current">{{ lrcC }}</text>
+                </div>
+                <text class="lyric-dim">{{ lrcN }}</text>
+            </div>
+
+            <!-- 特定锚点歌词快捷跳转栏（仅当切片开启且当前曲目含锚点时展示，零 Seek） -->
+            <div class="anchor-bar" if="{{ hasAnc }}">
+                <div class="anchor-chip" for="{{ anchors }}" style="background-color: {{ $item.c }};" onclick="jumpAnc($idx)">
+                    <text class="anchor-chip-text">{{ $item.t }}</text>
+                </div>
+            </div>
+
+            <div class="hw-footer-row">
+                <div class="hw-btn-sm" onclick="backLrc">
+                    <text class="hw-btn-text">返回</text>
+                </div>
+                <div class="hw-btn-primary" onclick="toggle">
+                    <text class="hw-btn-text">{{ btnTxt }}</text>
+                </div>
+            </div>
+        </div>
+        <div class="vol-hud" if="{{ showVol }}">
+            <text class="vol-hud-text">{{ volTxt }}</text>
+        </div>
+    </stack>
+
+    <!-- 视图 4：华为官方 UI 风格关于页（list 获焦支持表冠滚动） -->
+    <div class="hw-page" if="{{ view == 4 }}">
+        <text class="hw-page-title">关于</text>
+
+        <list ref="aboutList" class="hw-list">
+            <list-item class="hw-about-head">
+                <div class="hw-about-box">
+                    <div class="hw-app-badge">
+                        <text class="hw-app-badge-txt">♪</text>
+                    </div>
+                    <text class="hw-app-name">M3 轻智能音乐</text>
+                    <text class="hw-app-ver">版本 2.1.0</text>
+                </div>
+            </list-item>
+
+            <list-item class="hw-item">
+                <div class="hw-info-card">
+                    <text class="hw-info-k">适用平台</text>
+                    <text class="hw-info-v">HarmonyOS Lite Wearable</text>
+                </div>
+            </list-item>
+
+            <list-item class="hw-item">
+                <div class="hw-info-card">
+                    <text class="hw-info-k">播控中心协议</text>
+                    <text class="hw-info-v">cur_playlist 双缓冲常驻</text>
+                </div>
+            </list-item>
+
+            <list-item class="hw-item">
+                <div class="hw-info-card">
+                    <text class="hw-info-k">视觉架构</text>
+                    <text class="hw-info-v">播放页M3 / 子页华为官方UI</text>
+                </div>
+            </list-item>
+
+            <list-item class="hw-item">
+                <div class="hw-info-card">
+                    <text class="hw-info-k">内存与表冠规范</text>
+                    <text class="hw-info-v">48KB防OOM · rotation获焦</text>
+                </div>
+            </list-item>
+
+            <list-item class="hw-item">
+                <div class="hw-info-card">
+                    <text class="hw-info-k">歌词与切片引擎</text>
+                    <text class="hw-info-v">流式LRC · 零Seek分段跳转</text>
+                </div>
+            </list-item>
+        </list>
+
+        <div class="hw-footer">
+            <div class="hw-btn" onclick="goMenu">
+                <text class="hw-btn-text">返回</text>
+            </div>
+        </div>
+    </div>
+</div>
