@@ -1,144 +1,65 @@
 {
-  
   "app": {
-    
     "bundleName": "com.example.m3musicplayer",
-    
     "vendor": "example",
-    
     "version": {
-      
-      "code": 2010000,
-      
-      "name": "2.1.0"
-      
+      "code": 2020000,
+      "name": "2.2.0"
     },
-    
     "apiVersion": {
-      
-      "compatible": 5,
-      
-      "target": 6,
-      
+      "compatible": 10,
+      "target": 12,
       "releaseType": "Release"
-      
     }
-    
   },
-  
   "deviceConfig": {
-    
-    "default": {}
-    
+    "default": {},
+    "liteWearable": {}
   },
-  
   "module": {
-    
+    "package": "com.example.m3musicplayer",
+    "name": ".MyApplication",
+    "mainAbility": "default",
     "deviceType": [
-      
       "liteWearable"
-      
     ],
-    
     "distro": {
-      
       "deliveryWithInstall": true,
-      
       "moduleName": "entry",
-      
       "moduleType": "entry"
-      
     },
-    
     "abilities": [
-      
       {
-        
         "name": "default",
-        
         "icon": "$media:icon",
-        
-        "label": "M3音乐",
-        
-        "type": "page"
-        
+        "label": "$string:MainAbility_label",
+        "description": "$string:MainAbility_desc",
+        "type": "page",
+        "visible": true,
+        "launchType": "standard",
+        "skills": [
+          {
+            "entities": [
+              "entity.system.home"
+            ],
+            "actions": [
+              "action.system.home"
+            ]
+          }
+        ]
       }
-      
     ],
-    
     "js": [
-      
       {
-        
         "pages": [
-          
           "pages/index/index"
-          
         ],
-        
-        "name": "default"
-        
+        "name": "default",
+        "window": {
+          "designWidth": 454,
+          "autoDesignWidth": false
+        }
       }
-      
-    ],
-    
-    "reqPermissions": [
-      
-      {
-        
-        "name": "ohos.permission.KEEP_BACKGROUND_RUNNING"
-        
-      }
-      
     ]
-    
   }
-  
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
