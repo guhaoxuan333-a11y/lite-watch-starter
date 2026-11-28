@@ -1,1 +1,153 @@
-{"app": {"bundleName": "com.example.elcton","vendor": "example","version": {"code": 1000000,"name": "1.0.0"}},"deviceConfig": {},"module": {"deviceType": ["liteWearable"],"distro": {"deliveryWithInstall": true,"moduleName": "entry","moduleType": "entry"},"abilities": [{"name": ".MainAbility","srcLanguage": "js","srcPath": "MainAbility","icon": "$media:icon","description": "$string:MainAbility_desc","label": "$string:MainAbility_label","type": "page"}],"js": [{"pages": ["pages/index/index","pages/week/week","pages/detail/detail","pages/sync/sync","pages/code/code"],"name": ".MainAbility"}]}}
+{
+  
+  "app": {
+    
+    "bundleName": "com.example.m3musicplayer",
+    
+    "vendor": "example",
+    
+    "version": {
+      
+      "code": 2010000,
+      
+      "name": "2.1.0"
+      
+    },
+    
+    "apiVersion": {
+      
+      "compatible": 5,
+      
+      "target": 6,
+      
+      "releaseType": "Release"
+      
+    }
+    
+  },
+  
+  "deviceConfig": {
+    
+    "default": {}
+    
+  },
+  
+  "module": {
+    
+    "package": "com.example.m3musicplayer",
+    
+    "name": ".MyApplication",
+    
+    "deviceType": [
+      
+      "liteWearable"
+      
+    ],
+    
+    "distro": {
+      
+      "deliveryWithInstall": true,
+      
+      "moduleName": "entry",
+      
+      "moduleType": "entry"
+      
+    },
+    
+    "abilities": [
+      
+      {
+        
+        "name": "default",
+        
+        "icon": "$media:icon",
+        
+        "label": "M3音乐",
+        
+        "type": "page",
+        
+        "launchType": "standard"
+        
+      }
+      
+    ],
+    
+    "js": [
+      
+      {
+        
+        "pages": [
+          
+          "pages/index/index"
+          
+        ],
+        
+        "name": "default"
+        
+      }
+      
+    ],
+    
+    "reqPermissions": [
+      
+      {
+        
+        "name": "ohos.permission.KEEP_BACKGROUND_RUNNING"
+        
+      }
+      
+    ]
+    
+  }
+  
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
