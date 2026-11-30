@@ -1,10 +1,9 @@
 {
   "name": "entry",
-  "version": "1.0.0",
-  "description": "Please describe the basic information.",
+  "version": "2.4.0",
+  "description": "Lite Wearable M3 Music Player Entry Module",
   "main": "",
   "author": "",
   "license": "",
   "dependencies": {}
 }
-
