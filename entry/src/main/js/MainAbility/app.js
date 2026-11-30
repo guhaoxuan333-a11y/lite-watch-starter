@@ -1,8 +1,8 @@
 export default {
-  onCreate: function () {
-    console.info('Application onCreate');
-  },
-  onDestroy: function () {
-    console.info('Application onDestroy');
-  }
+    onCreate() {
+        console.info('M3LiteMusic Application onCreate');
+    },
+    onDestroy() {
+        console.info('M3LiteMusic Application onDestroy');
+    }
 };
