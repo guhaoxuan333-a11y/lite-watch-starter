@@ -1,10 +1,6 @@
 {
   "string": [
     {
-      "name": "app_name",
-      "value": "M3音乐"
-    },
-    {
       "name": "MainAbility_label",
       "value": "M3音乐"
     },
