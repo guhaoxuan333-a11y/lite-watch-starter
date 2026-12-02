@@ -1,0 +1,21 @@
+<stack id="rootStack" class="root" focusable="true" onrotate="onRotate" ontouchstart="onTouchStart" ontouchmove="onTouchMove" ontouchend="onTouchEnd">
+  <stack class="layer" show="{{showTiles}}">
+    <image for="{{tiles}}" src="{{$item.src}}" style="left: {{$item.x}}px; top: {{$item.y}}px; width: {{$item.s}}px; height: {{$item.s}}px;"></image>
+  </stack>
+  <canvas ref="trackCanvas" class="layer"></canvas>
+  <div class="hud" if="{{hudVisible}}">
+    <div class="top-box">
+      <text class="arc-chip" if="{{!navBanner}}">{{arcText}}</text>
+      <div class="nav-banner" if="{{navBanner}}">
+        <text class="nav-l1">{{navLine1}}</text>
+        <text class="nav-l2">{{navLine2}}</text>
+      </div>
+    </div>
+    <input type="button" class="menu-pill" value="≡ 菜单" if="{{!pickMode}}" onclick="openMenu" />
+    <div class="pick-row" if="{{pickMode}}">
+      <input type="button" class="pbtn" value="撤销" onclick="undoWp" />
+      <input type="button" class="pbtn-add" value="{{pickAddText}}" onclick="addWp" />
+      <input type="button" class="pbtn-go" value="开始" onclick="finishPick" />
+    </div>
+  </div>
+</stack>

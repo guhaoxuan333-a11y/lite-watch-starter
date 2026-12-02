@@ -1,0 +1,20 @@
+<div class="root">
+  <list class="list">
+    <list-item class="hero">
+      <image src="/common/icon.png" class="icon"></image>
+      <text class="name">轻表地图</text>
+      <text class="ver">v0.1</text>
+    </list-item>
+    <list-item class="card">
+      <text class="card-title">地图图源声明</text>
+      <text class="card-text">地图图源来自 Google (Google Maps)。离线底图切片与在线预览均基于 Google Maps 瓦片数据，仅限个人学习与非商业用途。</text>
+    </list-item>
+    <list-item class="card">
+      <text class="card-title">技术规格摘要</text>
+      <text class="card-text">26省 Z10 (<=45.80N) · 50KB 防 OOM · 多航点接力导航 · API 6 合规</text>
+    </list-item>
+    <list-item class="btn-wrap">
+      <input type="button" class="btn-back" value="← 返回菜单" onclick="backMenu" />
+    </list-item>
+  </list>
+</div>

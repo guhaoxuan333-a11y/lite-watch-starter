@@ -1,0 +1,7 @@
+<div class="root">
+  <text class="title">选择省份 (26省 Z10)</text>
+  <list class="list">
+    <list-item class="item" onclick="backMenu"><text class="back">← 返回功能菜单</text></list-item>
+    <list-item for="{{names}}" class="item" onclick="pick($idx)"><text class="lbl">{{$item}}</text></list-item>
+  </list>
+</div>

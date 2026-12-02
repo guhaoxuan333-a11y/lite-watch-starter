@@ -1,0 +1,6 @@
+.root { width: 466px; height: 466px; background-color: #090d12; flex-direction: column; align-items: center; padding-top: 24px; }
+.title { font-size: 22px; color: #93c5fd; margin-bottom: 10px; }
+.list { width: 386px; height: 390px; }
+.item { width: 386px; height: 64px; margin-bottom: 10px; border-radius: 20px; background-color: #131922; justify-content: center; align-items: center; }
+.lbl { font-size: 21px; color: #e6edf7; }
+.back { font-size: 20px; color: #93c5fd; }

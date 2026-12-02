@@ -1,0 +1,17 @@
+<div class="root">
+  <text class="title">地图功能菜单</text>
+  <list class="list">
+    <list-item class="item"><input type="button" class="btn-primary" value="← 返回地图" onclick="backMap" /></list-item>
+    <list-item class="item" onclick="enterPick"><text class="lbl-cyan">⊕ 十字准星选点 ({{wpCount}}/20)</text></list-item>
+    <list-item class="item" onclick="toggleNav"><text class="lbl-amber">{{navBtnText}}</text></list-item>
+    <list-item class="item" onclick="skipWp"><text class="lbl">跳过当前航点</text></list-item>
+    <list-item class="item" onclick="clearWp"><text class="lbl-warn">清除全部航点</text></list-item>
+    <list-item class="item" onclick="openProv"><text class="lbl">切换省份：{{provName}} ›</text></list-item>
+    <list-item class="item" onclick="toggleGps"><text class="lbl">GPS 订阅：{{gpsText}}</text></list-item>
+    <list-item class="item" onclick="toggleBright"><text class="lbl">防息屏常亮：{{brightText}}</text></list-item>
+    <list-item class="item" onclick="toggleRec"><text class="lbl">录制轨迹：{{recText}}</text></list-item>
+    <list-item class="item" onclick="toggleCanvas"><text class="lbl">纯Canvas省电：{{bgText}}</text></list-item>
+    <list-item class="item" onclick="recenter"><text class="lbl">◎ 一键居中</text></list-item>
+    <list-item class="item" onclick="openAbout"><text class="lbl">关于应用 (v0.1) ›</text></list-item>
+  </list>
+</div>

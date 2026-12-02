@@ -1,0 +1,11 @@
+.root { width: 466px; height: 466px; background-color: #090d12; flex-direction: column; align-items: center; padding-top: 22px; }
+.list { width: 386px; height: 420px; }
+.hero { width: 386px; height: 170px; flex-direction: column; align-items: center; justify-content: center; }
+.icon { width: 88px; height: 88px; border-radius: 44px; margin-bottom: 8px; }
+.name { font-size: 22px; color: #f8fafc; margin-bottom: 4px; }
+.ver { font-size: 16px; color: #93c5fd; }
+.card { width: 386px; height: 136px; margin-bottom: 10px; padding-left: 16px; padding-right: 16px; border-radius: 20px; background-color: #131922; flex-direction: column; justify-content: center; }
+.card-title { font-size: 18px; color: #22d3ee; margin-bottom: 6px; }
+.card-text { font-size: 15px; color: #cbd5e1; }
+.btn-wrap { width: 386px; height: 70px; justify-content: center; align-items: center; }
+.btn-back { width: 300px; height: 48px; border-radius: 24px; background-color: #4c8df6; color: #ffffff; font-size: 20px; }
