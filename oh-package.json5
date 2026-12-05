@@ -1,9 +1,6 @@
 {
-  "modelVersion": "6.1.1",
-  "description": "Please describe the basic information.",
-  "dependencies": {
-  },
-  "devDependencies": {
-    "@ohos/hypium": "1.0.25"
-  }
+  "modelVersion": "5.0.0",
+  "description": "M3 Player + HarmonyOS Wearable Official Subpage UI + Official Media Control Center",
+  "dependencies": {},
+  "devDependencies": {}
 }

@@ -1,7 +1,6 @@
 {
   "apiType": "faMode",
-  "buildOption": {
-  },
+  "buildOption": {},
   "targets": [
     {
       "name": "default"

@@ -1,0 +1,55 @@
+name: music 2.4 app build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - music-v2.4-rebuild
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system deps
+        run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev
+
+      - name: Setup HarmonyOS Command Line Tools
+        uses: ErBWs/setup-ohos@v2
+        with:
+          version: 6.1.1.280
+          cache: true
+
+      - name: Ensure toolchain on PATH
+        run: |
+          for p in "$HOME/ohos-sdk/command-line-tools/bin" "$HOME/ohos-sdk/command-line-tools/tool/node/bin"; do
+            if [ -d "$p" ]; then echo "$p" >> "$GITHUB_PATH"; fi
+          done
+          if [ -d "$HOME/ohos-sdk/command-line-tools/sdk" ]; then
+            echo "HOS_SDK_HOME=$HOME/ohos-sdk/command-line-tools/sdk" >> "$GITHUB_ENV"
+          fi
+          command -v hvigorw
+          command -v ohpm
+
+      - name: Install project dependencies
+        run: ohpm install --all
+
+      - name: Build unsigned App
+        run: hvigorw assembleApp --mode project -p product=default -p buildMode=debug --no-daemon --accept-license
+
+      - name: Sanitize packed config.json
+        run: python3 scripts/clean_config_in_app.py build/outputs/default/*.app
+
+      - name: Collect artifact
+        run: |
+          mkdir -p dist
+          cp build/outputs/default/*.app dist/music-v2.4-unsigned.app
+          unzip -t dist/music-v2.4-unsigned.app
+          ls -lh dist/music-v2.4-unsigned.app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: music-v2.4-${{ github.run_number }}
+          path: dist/music-v2.4-unsigned.app
+          if-no-files-found: error
