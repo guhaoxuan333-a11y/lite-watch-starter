@@ -1,0 +1,506 @@
+.container {
+    width: 454px;
+    height: 454px;
+    background-color: #000000;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.view-stack {
+    width: 454px;
+    height: 454px;
+}
+
+.bg-blur {
+    width: 454px;
+    height: 454px;
+}
+
+.poly-canvas {
+    width: 454px;
+    height: 454px;
+}
+
+.vol-crown-proxy {
+    width: 2px;
+    height: 2px;
+    left: 226px;
+    top: 2px;
+    opacity: 0;
+}
+
+.vol-hud {
+    width: 176px;
+    height: 42px;
+    left: 139px;
+    top: 32px;
+    border-radius: 21px;
+    background-color: #162238;
+    justify-content: center;
+    align-items: center;
+}
+
+.vol-hud-text {
+    width: 156px;
+    height: 26px;
+    font-size: 20px;
+    color: #D3E3FD;
+    text-align: center;
+}
+
+.view-box {
+    width: 454px;
+    height: 454px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.status-pill {
+    width: 224px;
+    height: 30px;
+    border-radius: 15px;
+    background-color: #171D28;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.status-text {
+    width: 204px;
+    height: 22px;
+    font-size: 16px;
+    color: #A8C7FA;
+    text-align: center;
+    text-overflow: ellipsis;
+}
+
+.info-box {
+    width: 328px;
+    height: 70px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.title {
+    width: 312px;
+    height: 38px;
+    font-size: 28px;
+    color: #FFFFFF;
+    text-align: center;
+    text-overflow: ellipsis;
+}
+
+.artist {
+    width: 272px;
+    height: 24px;
+    font-size: 18px;
+    color: #9BB8EA;
+    text-align: center;
+    margin-top: 4px;
+    text-overflow: ellipsis;
+}
+
+.mini-lyric-box {
+    width: 324px;
+    height: 36px;
+    border-radius: 18px;
+    background-color: #121824;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.mini-lyric-text {
+    width: 296px;
+    height: 24px;
+    font-size: 18px;
+    color: #D3E3FD;
+    text-align: center;
+    text-overflow: ellipsis;
+}
+
+.time-pill {
+    width: 200px;
+    height: 24px;
+    font-size: 18px;
+    color: #9AA5B8;
+    text-align: center;
+    margin-bottom: 14px;
+}
+
+.controls {
+    width: 344px;
+    height: 76px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.btn-sub {
+    width: 84px;
+    height: 56px;
+    border-radius: 28px;
+    background-color: #282A2F;
+    justify-content: center;
+    align-items: center;
+}
+
+.btn-sub-text {
+    font-size: 20px;
+    color: #E2E2E9;
+}
+
+.btn-main {
+    width: 110px;
+    height: 70px;
+    border-radius: 35px;
+    background-color: #A8C7FA;
+    justify-content: center;
+    align-items: center;
+    margin-left: 14px;
+    margin-right: 14px;
+}
+
+.btn-main-text {
+    font-size: 24px;
+    color: #003062;
+}
+
+.bottom-bar {
+    width: 240px;
+    height: 44px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}
+
+.pill-btn {
+    width: 140px;
+    height: 40px;
+    border-radius: 20px;
+    background-color: #1D2129;
+    justify-content: center;
+    align-items: center;
+}
+
+.pill-btn-text {
+    font-size: 18px;
+    color: #D3DDF0;
+}
+
+.hw-page {
+    width: 454px;
+    height: 454px;
+    background-color: #000000;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    padding-top: 28px;
+}
+
+.hw-page-title {
+    width: 260px;
+    height: 36px;
+    font-size: 24px;
+    color: #FFFFFF;
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.hw-list {
+    width: 368px;
+    height: 306px;
+}
+
+.hw-item {
+    width: 368px;
+    height: 86px;
+    justify-content: center;
+    align-items: center;
+}
+
+.hw-card {
+    width: 350px;
+    height: 76px;
+    border-radius: 26px;
+    background-color: #1C1C1E;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding-left: 22px;
+    padding-right: 18px;
+}
+
+.hw-card-col {
+    width: 274px;
+    height: 60px;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.hw-card-col-sm {
+    width: 216px;
+    height: 60px;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.hw-item-title {
+    width: 270px;
+    height: 28px;
+    font-size: 22px;
+    color: #FFFFFF;
+}
+
+.hw-item-sub {
+    width: 270px;
+    height: 22px;
+    font-size: 16px;
+    color: #999999;
+    margin-top: 4px;
+    text-overflow: ellipsis;
+}
+
+.hw-item-title-sm {
+    width: 212px;
+    height: 28px;
+    font-size: 22px;
+    color: #FFFFFF;
+}
+
+.hw-item-sub-sm {
+    width: 212px;
+    height: 22px;
+    font-size: 16px;
+    color: #999999;
+    margin-top: 4px;
+    text-overflow: ellipsis;
+}
+
+.hw-arrow {
+    width: 24px;
+    height: 30px;
+    font-size: 22px;
+    color: #70747D;
+    text-align: center;
+}
+
+.hw-sw {
+    width: 78px;
+    height: 44px;
+}
+
+.hw-track-card {
+    width: 350px;
+    height: 74px;
+    border-radius: 26px;
+    flex-direction: column;
+    justify-content: center;
+    padding-left: 22px;
+    padding-right: 22px;
+}
+
+.hw-track-name {
+    width: 306px;
+    height: 32px;
+    font-size: 22px;
+    color: #FFFFFF;
+    text-overflow: ellipsis;
+}
+
+.hw-footer {
+    width: 280px;
+    height: 48px;
+    margin-top: 8px;
+    justify-content: center;
+    align-items: center;
+}
+
+.hw-footer-row {
+    width: 280px;
+    height: 48px;
+    margin-top: 6px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}
+
+.hw-btn {
+    width: 148px;
+    height: 44px;
+    border-radius: 22px;
+    background-color: #262629;
+    justify-content: center;
+    align-items: center;
+}
+
+.hw-btn-sm {
+    width: 112px;
+    height: 44px;
+    border-radius: 22px;
+    background-color: #262629;
+    justify-content: center;
+    align-items: center;
+    margin-right: 12px;
+}
+
+.hw-btn-primary {
+    width: 124px;
+    height: 44px;
+    border-radius: 22px;
+    background-color: #0A59F7;
+    justify-content: center;
+    align-items: center;
+}
+
+.hw-btn-text {
+    font-size: 18px;
+    color: #FFFFFF;
+}
+
+.lyrics-stage {
+    width: 376px;
+    height: 224px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.lyric-dim {
+    width: 340px;
+    height: 44px;
+    font-size: 18px;
+    color: #7D828C;
+    text-align: center;
+    text-overflow: ellipsis;
+}
+
+.hw-lyric-focus {
+    width: 368px;
+    height: 84px;
+    border-radius: 26px;
+    background-color: #0A59F7;
+    justify-content: center;
+    align-items: center;
+    padding-left: 16px;
+    padding-right: 16px;
+    margin-top: 8px;
+    margin-bottom: 8px;
+}
+
+.lyric-current {
+    width: 336px;
+    height: 64px;
+    font-size: 22px;
+    color: #FFFFFF;
+    text-align: center;
+    text-overflow: ellipsis;
+}
+
+.anchor-bar {
+    width: 356px;
+    height: 42px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.anchor-chip {
+    width: 78px;
+    height: 36px;
+    border-radius: 18px;
+    justify-content: center;
+    align-items: center;
+    margin-left: 4px;
+    margin-right: 4px;
+}
+
+.anchor-chip-text {
+    width: 70px;
+    height: 22px;
+    font-size: 16px;
+    color: #FFFFFF;
+    text-align: center;
+    text-overflow: ellipsis;
+}
+
+.hw-about-head {
+    width: 368px;
+    height: 152px;
+    justify-content: center;
+    align-items: center;
+}
+
+.hw-about-box {
+    width: 340px;
+    height: 144px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.hw-app-badge {
+    width: 68px;
+    height: 68px;
+    border-radius: 34px;
+    background-color: #0A59F7;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.hw-app-badge-txt {
+    font-size: 30px;
+    color: #FFFFFF;
+}
+
+.hw-app-name {
+    width: 280px;
+    height: 30px;
+    font-size: 22px;
+    color: #FFFFFF;
+    text-align: center;
+}
+
+.hw-app-ver {
+    width: 220px;
+    height: 24px;
+    font-size: 16px;
+    color: #5291FF;
+    text-align: center;
+    margin-top: 2px;
+}
+
+.hw-info-card {
+    width: 350px;
+    height: 76px;
+    border-radius: 26px;
+    background-color: #1C1C1E;
+    flex-direction: column;
+    justify-content: center;
+    padding-left: 22px;
+    padding-right: 22px;
+}
+
+.hw-info-k {
+    width: 306px;
+    height: 22px;
+    font-size: 16px;
+    color: #999999;
+}
+
+.hw-info-v {
+    width: 306px;
+    height: 28px;
+    font-size: 20px;
+    color: #FFFFFF;
+    margin-top: 4px;
+    text-overflow: ellipsis;
+}

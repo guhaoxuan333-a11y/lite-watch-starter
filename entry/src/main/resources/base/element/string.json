@@ -1,4 +1,4 @@
-﻿{
+{
   "string": [
     {
       "name": "module_desc",
@@ -6,11 +6,11 @@
     },
     {
       "name": "MainAbility_desc",
-      "value": "course schedule"
+      "value": "华为轻智能手表M3音乐播放器"
     },
     {
       "name": "MainAbility_label",
-      "value": "课程表"
+      "value": "M3音乐"
     }
   ]
 }
