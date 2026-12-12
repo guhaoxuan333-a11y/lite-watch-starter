@@ -78,6 +78,9 @@ jobs:
           echo '--- final assets/js/default/manifest.json ---'
           unzip -p "$RUNNER_TEMP/entry-default.hap" assets/js/default/manifest.json
           echo
+          echo '--- final icon conversion result ---'
+          unzip -p "$RUNNER_TEMP/entry-default.hap" assets/js/default/image_convert_result.txt
+          echo
           echo "app_path=$APP" >> "$GITHUB_OUTPUT"
 
       - name: Upload native unsigned APP
