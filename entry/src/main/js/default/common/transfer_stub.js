@@ -2,12 +2,10 @@ import file from '@system.file';
 
 // =========================================================================
 // 手机传输预留接口模块（暂不引入 Wear Engine SDK，确保无权限也能直接编译）
-// 后续接入华为 Wear Engine 时，只需在此文件顶部引入 wearengine.js，
-// 并在 startListening / stopListening 中挂载 P2pClient.registerReceiver 即可。
 // =========================================================================
 var MUSIC_DIR = 'internal://app/music';
-var PEER_PKG_NAME = 'com.example.m3music.phone'; // TODO: 替换为手机端真实包名
-var PEER_FINGERPRINT = ''; // TODO: 替换为手机端 SHA256 签名指纹（不带冒号）
+var PEER_PKG_NAME = 'com.example.m3music.phone';
+var PEER_FINGERPRINT = '';
 
 var _listening = false;
 var _cbs = null;

@@ -1,6 +1,10 @@
 {
   "string": [
     {
+      "name": "app_name",
+      "value": "M3音乐"
+    },
+    {
       "name": "module_desc",
       "value": "schedule module"
     },

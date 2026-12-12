@@ -2,7 +2,7 @@ import app from '@system.app';
 import audio from '@system.audio';
 import file from '@system.file';
 import transfer from '../../common/transfer_stub.js';
-// HarmonyOS Lite Wearable · v2.8.1 · 基于 v2.2 黄金架构重构（js/default）
+// HarmonyOS Lite Wearable · v2.8.2 · GT 5 真机实测修复版（js/default）
 var DIR = 'internal://app/music';
 var CUR_PL_URI = 'internal://app/cur_playlist';
 var MAX_TRACKS = 16;
@@ -11,10 +11,6 @@ var MAX_LRC = 80;
 var MAX_LRC_CHARS = 6144;
 var MAX_LINE_LEN = 32;
 var MAX_ANCHOR_CHIPS = 4;
-var POLY_SIDES = 16;
-var POLY_CX = 227;
-var POLY_CY = 227;
-var POLY_R = 212;
 
 // 随包内置曲目（直读 /common/，纯 ASCII 路径防构建报错）
 var BUILTIN_LIST = [
@@ -25,7 +21,7 @@ var BUILTIN_LIST = [
 ];
 
 var BUILTIN_LRC = {
-    demo: '[00:00.00][#0]前奏 · 轻智能腕上 M3 律动\n[00:00.80]静态模糊背景与多边形进度条\n[00:01.50][#1]主歌 · 零 Seek 合规分段切片\n[00:02.30]旋转表冠可精准调节手表音量\n[00:03.00][#2]副歌 · 点此锚点立即跳转高潮\n[00:03.80]48KB 堆内存防 OOM 流式解析\n[00:04.50][#3]尾声 · 同步入驻系统播控中心\n[00:05.30]自然播完将自动切入下一首',
+    demo: '[00:00.00][#0]前奏 · 轻智能腕上 M3 律动\n[00:00.80]静态模糊背景与原生弧形进度环\n[00:01.50][#1]主歌 · 零 Seek 合规分段切片\n[00:02.30]旋转表冠可精准调节手表音量\n[00:03.00][#2]副歌 · 点此锚点立即跳转高潮\n[00:03.80]48KB 堆内存防 OOM 流式解析\n[00:04.50][#3]尾声 · 同步入驻系统播控中心\n[00:05.30]自然播完将自动切入下一首',
     starlight: '[00:00.00][#0]序曲 · 抬头望见腕间星河\n[00:01.00]五声音阶在表盘轻轻流淌\n[00:02.00][#1]漫游 · 穿过静谧的夜空轨道\n[00:03.00]点击蓝色锚点即可瞬移段落\n[00:04.00][#2]星海 · 留下一段轻盈的回响\n[00:05.00]在低功耗芯片上稳稳绽放',
     rainy: '[00:00.00]细雨落在深蓝色的表镜上\n[00:01.50]常规单文件同样支持同步歌词\n[00:03.00]静静聆听柔和的夜航和弦\n[00:04.50]无需切片也能顺滑播放到底',
     run: '[00:00.00]迎着清晨微风迈开第一步\n[00:01.50]稳健节拍陪你保持核心配速\n[00:03.00]播控中心常驻抬腕即可切歌\n[00:04.50]最后冲刺感受腕上音乐律动'
@@ -142,10 +138,11 @@ function parseLrcStream(txt, outT, outS, outA) {
 export default {
     data: {
         view: 0,
+        prog: 0,
         status: '正在加载...',
         title: 'M3 切片演示曲',
         artist: '内置和弦切片',
-        lrcMini: '♪ 暂无同步歌词',
+        lrcMini: '暂无同步歌词',
         lrcP: '',
         lrcC: '暂无同步歌词',
         lrcN: '放入同名 .lrc 即可显示',
@@ -171,36 +168,10 @@ export default {
         list: []
     },
 
-    _keys: null,
-    _segs: null,
-    _titles: null,
-    _artists: null,
-    _isBuiltin: false,
-    _destroyed: false,
-    _lrcT: null,
-    _lrcS: null,
-    _lrcA: null,
-    _lrcOff: 0,
-    _segOff: null,
-    _ancSeg: null,
-    _ancLbl: null,
-    _px: null,
-    _py: null,
-    _lrcI: -1,
-    _idx: 0,
-    _segI: 0,
-    _dur: 0,
-    _prog: -1,
-    _lastSec: -1,
-    _lastDur: -1,
-    _volTmr: null,
-    _uiTmr: null,
-    _play: false,
-    _retM: false,
-    _plFlip: false,
-
     onInit() {
+        // Lite Wearable 框架不会自动复制 export 顶层字段，必须在 onInit 全量显式初始化
         this._destroyed = false;
+        this._isBuiltin = false;
         this._keys = [];
         this._segs = [];
         this._titles = [];
@@ -208,16 +179,22 @@ export default {
         this._lrcT = [];
         this._lrcS = [];
         this._lrcA = [];
+        this._lrcOff = 0;
         this._segOff = [];
         this._ancSeg = [];
         this._ancLbl = [];
-        this._px = [];
-        this._py = [];
-        for (var i = 0; i <= POLY_SIDES; i++) {
-            var a = -Math.PI / 2 + (i / POLY_SIDES) * Math.PI * 2;
-            this._px.push(Math.round(POLY_CX + Math.cos(a) * POLY_R));
-            this._py.push(Math.round(POLY_CY + Math.sin(a) * POLY_R));
-        }
+        this._lrcI = -1;
+        this._idx = 0;
+        this._segI = 0;
+        this._dur = 0;
+        this._prog = 0;
+        this._lastSec = -1;
+        this._lastDur = -1;
+        this._volTmr = null;
+        this._uiTmr = null;
+        this._play = false;
+        this._retM = false;
+        this._plFlip = false;
         this.bindAudio();
         this.initTransfer();
         this.initFs(false, true);
@@ -225,11 +202,6 @@ export default {
 
     onShow() {
         this.applyCrownFocus();
-        var s = this;
-        setTimeout(function () {
-            if (s._destroyed) return;
-            s.drawPoly(s._prog < 0 ? 0 : s._prog, true);
-        }, 80);
     },
 
     onHide() {
@@ -252,8 +224,6 @@ export default {
         this._segOff = null;
         this._ancSeg = null;
         this._ancLbl = null;
-        this._px = null;
-        this._py = null;
         try {
             audio.stop();
             audio.onplay = null;
@@ -306,40 +276,13 @@ export default {
         }, 60);
     },
 
-    drawPoly(pct, force) {
-        if (this._destroyed || this.view !== 0 || !this._px) return;
+    setProg(pct) {
+        if (this._destroyed) return;
         var p = Math.max(0, Math.min(100, Math.floor(pct || 0)));
-        if (!force && p === this._prog) return;
-        this._prog = p;
-        try {
-            var cv = this.$refs ? this.$refs.polyCanvas : null;
-            if (!cv || !cv.getContext) return;
-            var ctx = cv.getContext('2d');
-            if (!ctx) return;
-            var px = this._px;
-            var py = this._py;
-            ctx.clearRect(0, 0, 454, 454);
-            ctx.lineWidth = 10;
-            ctx.lineCap = 'round';
-            ctx.strokeStyle = '#2A3242';
-            ctx.beginPath();
-            ctx.moveTo(px[0], py[0]);
-            for (var i = 1; i <= POLY_SIDES; i++) ctx.lineTo(px[i], py[i]);
-            ctx.stroke();
-            if (p > 0) {
-                var exact = (p / 100) * POLY_SIDES;
-                var full = Math.floor(exact);
-                var rem = exact - full;
-                ctx.strokeStyle = '#A8C7FA';
-                ctx.beginPath();
-                ctx.moveTo(px[0], py[0]);
-                for (var k = 1; k <= full && k <= POLY_SIDES; k++) ctx.lineTo(px[k], py[k]);
-                if (full < POLY_SIDES && rem > 0.01) {
-                    ctx.lineTo(px[full] + (px[full + 1] - px[full]) * rem, py[full] + (py[full + 1] - py[full]) * rem);
-                }
-                ctx.stroke();
-            }
-        } catch (e) {}
+        if (p !== this._prog) {
+            this._prog = p;
+            this.prog = p;
+        }
     },
 
     bindAudio() {
@@ -355,14 +298,17 @@ export default {
                 s.playSeg(s._segI + 1, true, true);
                 return;
             }
+            if (s.isLoop && s._segs.length > 0) s.playSeg(0, true, true);
+            else if (s._segs.length > 1) s.next();
+            else s.playSeg(0, false, true);
         };
         audio.ontimeupdate = function () {
             if (s._destroyed || !s._segs) return;
-            var off = (s._segOff && s._segOff[s._segI]) ? s._segOff[s._segI] : 0;
-            var c = off + (audio.currentTime || 0);
-            var ad = audio.duration || 0;
             var segs = s._segs[s._idx];
             var isMulti = Boolean(segs && segs.length > 1);
+            var off = (isMulti && s._segOff && s._segOff[s._segI]) ? s._segOff[s._segI] : 0;
+            var c = off + (audio.currentTime || 0);
+            var ad = audio.duration || 0;
             if (ad > 0) {
                 if (isMulti) {
                     if (off + ad > s._dur) s._dur = off + ad;
@@ -374,7 +320,7 @@ export default {
             if (d > 0) {
                 var pct = (c / d) * 100;
                 if (pct > 100) pct = 100;
-                s.drawPoly(pct, false);
+                s.setProg(pct);
             }
             var cSec = Math.floor(c);
             var dSec = Math.floor(d);
@@ -383,7 +329,7 @@ export default {
                 s._lastDur = dSec;
                 s.timeTxt = fmt(cSec) + ' / ' + fmt(dSec);
             }
-            s.syncLrc(c, false);
+            s.syncLrc(c + (s._lrcOff || 0), false);
         };
         audio.onerror = function () {
             if (s._destroyed) return;
@@ -498,7 +444,9 @@ export default {
             this.clearLrc();
             return;
         }
-        if (this._idx >= n) this._idx = 0;
+        if (typeof this._idx !== "number" || isNaN(this._idx) || this._idx < 0 || this._idx >= n) {
+            this._idx = 0;
+        }
         this.mList = '共 ' + n + ' 首';
         this.mScan = this._isBuiltin ? '当前随包内置曲库' : (fromM ? ('已扫描 ' + n + ' 首本地音频') : '扫描沙箱目录');
         this.buildListView();
@@ -511,7 +459,7 @@ export default {
         var n = this._titles ? this._titles.length : 0;
         for (var i = 0; i < n; i++) {
             arr.push({
-                n: (i === this._idx ? '▶ ' : (i + 1) + '. ') + this._titles[i],
+                n: (i === this._idx ? '> ' : (i + 1) + '. ') + this._titles[i],
                 c: i === this._idx ? '#0A59F7' : '#1C1C1E'
             });
         }
@@ -528,7 +476,7 @@ export default {
         this._ancLbl.length = 0;
         this._lrcI = -1;
         this._lrcOff = 0;
-        this.lrcMini = '♪ 暂无同步歌词';
+        this.lrcMini = '暂无同步歌词';
         this.lrcP = '';
         this.lrcC = '暂无同步歌词';
         this.lrcN = '放入同名 .lrc 即可显示';
@@ -558,13 +506,15 @@ export default {
                 }
             }
             var segs = this._segs ? this._segs[this._idx] : null;
-            if (segs && segs.length > 1) {
+            var isMulti = Boolean(segs && segs.length > 1);
+            if (isMulti) {
                 var estDur = this._lrcT[cnt - 1] + 1.5;
                 if (estDur > this._dur) this._dur = estDur;
             } else if (singleSegId !== undefined && singleSegId >= 0 && this._segOff[singleSegId] !== undefined) {
                 this._lrcOff = this._segOff[singleSegId];
             }
-            this.syncLrc((this._segOff[this._segI] || 0) + (this._lrcOff || 0) + (audio.currentTime || 0), true);
+            var curOff = isMulti ? (this._segOff[this._segI] || 0) : 0;
+            this.syncLrc(curOff + (this._lrcOff || 0) + (audio.currentTime || 0), true);
             this.buildAnchors();
         }
     },
@@ -670,7 +620,7 @@ export default {
             this.lrcP = f > 0 ? ss[f - 1] : '';
             this.lrcC = ss[f];
             this.lrcN = (f + 1 < ss.length) ? ss[f + 1] : '';
-            this.lrcMini = '♪ ' + ss[f];
+            this.lrcMini = ss[f];
         }
     },
 
@@ -691,7 +641,8 @@ export default {
         } catch (e) {
             this.status = '音频未就绪';
         }
-        var off = (this._segOff && this._segOff[segIdx]) ? this._segOff[segIdx] : 0;
+        var isMulti = segs.length > 1;
+        var off = (isMulti && this._segOff && this._segOff[segIdx]) ? this._segOff[segIdx] : 0;
         var s = this;
         if (this._uiTmr) clearTimeout(this._uiTmr);
         this._uiTmr = setTimeout(function () {
@@ -700,9 +651,9 @@ export default {
             if (s._dur > 0) {
                 var pct = (off / s._dur) * 100;
                 if (pct > 100) pct = 100;
-                s.drawPoly(pct, true);
+                s.setProg(pct);
             } else {
-                s.drawPoly(0, true);
+                s.setProg(0);
             }
             s._lastSec = Math.floor(off);
             s._lastDur = Math.floor(s._dur);
@@ -721,11 +672,13 @@ export default {
         if (this._destroyed || !this._segs) return;
         var n = this._segs.length;
         if (n === 0) return;
-        this._idx = (idx + n) % n;
+        var safeIdx = (typeof idx === "number" && !isNaN(idx)) ? idx : 0;
+        this._idx = ((safeIdx % n) + n) % n;
         this._segI = 0;
         this._dur = 0;
         this._lastSec = -1;
         this._lastDur = -1;
+        this.setProg(0);
         this.title = this._titles[this._idx];
         this.artist = this._artists[this._idx];
         this.status = (this._isBuiltin ? '内置 · ' : '本地 · ') + (this._idx + 1) + ' / ' + n;
@@ -753,16 +706,7 @@ export default {
         this.goPlay();
     },
 
-    goPlay() {
-        this.view = 0;
-        this.applyCrownFocus();
-        var s = this;
-        setTimeout(function () {
-            if (s._destroyed) return;
-            s.drawPoly(s._prog < 0 ? 0 : s._prog, true);
-        }, 60);
-    },
-
+    goPlay() { this.view = 0; this.applyCrownFocus(); },
     goMenu() { this.view = 1; this.applyCrownFocus(); },
     goList() { this.buildListView(); this.view = 2; this.applyCrownFocus(); },
     goAbout() { this.view = 4; this.applyCrownFocus(); },

@@ -83,7 +83,7 @@ jobs:
       - name: Upload native unsigned APP
         uses: actions/upload-artifact@v4
         with:
-          name: lite-watch-starter-m3-v2.8.1-v22-aligned-${{ github.run_number }}
+          name: lite-watch-starter-m3-v2.8.2-v22-aligned-${{ github.run_number }}
           path: ${{ steps.inspect.outputs.app_path }}
           if-no-files-found: error
           retention-days: 14
