@@ -4,6 +4,8 @@ import file from '@system.file';
 import transfer from '../../common/transfer_stub.js';
 // HarmonyOS Lite Wearable · v2.8.2 · GT 5 真机实测修复版（js/default）
 var DIR = 'internal://app/music';
+var RAW_MP3 = 'internal://app/rawfile/usr_0.mp3';
+var DST_MP3 = 'internal://app/music/usr_0.mp3';
 var CUR_PL_URI = 'internal://app/cur_playlist';
 var MAX_TRACKS = 16;
 var MAX_SEGS = 8;
@@ -14,7 +16,7 @@ var MAX_ANCHOR_CHIPS = 4;
 
 // 随包内置曲目（直读 /common/，纯 ASCII 路径防构建报错）
 var BUILTIN_LIST = [
-    { k: "usr_0", t: "Apologize", a: "OneRepublic", s: ["/common/usr_0.mp3"] }
+    { k: 'usr_0', t: 'Apologize', a: 'OneRepublic', s: [DST_MP3] }
 ];
 
 var BUILTIN_LRC = {};
@@ -189,6 +191,10 @@ export default {
         this._lastErr = false;
         this._paused = false;
         this._diagTmr = null;
+        this._copying = false;
+        this._copyErr = '';
+        this._plErr = '';
+        this._cpTmr = null;
         this._retM = false;
         this._plFlip = false;
         this.bindAudio();
@@ -211,6 +217,7 @@ export default {
         if (this._volTmr) { clearTimeout(this._volTmr); this._volTmr = null; }
         if (this._uiTmr) { clearTimeout(this._uiTmr); this._uiTmr = null; }
         if (this._diagTmr) { clearTimeout(this._diagTmr); this._diagTmr = null; }
+        if (this._cpTmr) { clearTimeout(this._cpTmr); this._cpTmr = null; }
         this._keys = null;
         this._segs = null;
         this._titles = null;
@@ -293,6 +300,7 @@ export default {
         };
         audio.onpause = function () {
             if (s._destroyed) return;
+            if (s._diagTmr) { clearTimeout(s._diagTmr); s._diagTmr = null; }
             s._play = false;
             s._paused = true;
             s.btnTxt = '播放';
@@ -351,6 +359,9 @@ export default {
     },
 
     startPlaybackDiag(uri, isResume) {
+        if (!isResume && (this._play || this._paused)) {
+            try { audio.stop(); } catch (e0) {}
+        }
         this._lastErr = false;
         if (!isResume) {
             this._srcReadOk = false;
@@ -396,13 +407,64 @@ export default {
     },
 
     initFs(fromM, forceReload) {
+        if (this._destroyed || this._copying) return;
+        this._copying = true;
+        this._copyErr = '';
         var s = this;
         file.mkdir({
             uri: DIR,
             recursive: true,
             complete: function () {
-                if (s._destroyed || !s._keys) return;
-                s.scan(fromM, forceReload);
+                if (s._destroyed || !s._keys) { s._copying = false; return; }
+                function startCopy() {
+                    if (s._destroyed) { s._copying = false; return; }
+                    s.status = '复制音频中...';
+                    if (s._cpTmr) { clearTimeout(s._cpTmr); s._cpTmr = null; }
+                    var settled = false;
+                    s._cpTmr = setTimeout(function () {
+                        if (settled || s._destroyed) return;
+                        settled = true;
+                        s._cpTmr = null;
+                        s._copying = false;
+                        s._copyErr = '复制超时';
+                        s.status = '复制超时';
+                    }, 15000);
+                    file.copy({
+                        srcUri: RAW_MP3,
+                        dstUri: DST_MP3,
+                        success: function () {
+                            if (settled || s._destroyed) return;
+                            settled = true;
+                            if (s._cpTmr) { clearTimeout(s._cpTmr); s._cpTmr = null; }
+                            s._copying = false;
+                            s._copyErr = '';
+                            s.scan(fromM, forceReload);
+                        },
+                        fail: function (data, code) {
+                            if (settled || s._destroyed) return;
+                            settled = true;
+                            if (s._cpTmr) { clearTimeout(s._cpTmr); s._cpTmr = null; }
+                            var c = (code !== undefined) ? code : data;
+                            s._copying = false;
+                            s._copyErr = '复制败:' + c;
+                            s.status = s._copyErr;
+                        }
+                    });
+                }
+                file.get({
+                    uri: DST_MP3,
+                    success: function (info) {
+                        if (s._destroyed) { s._copying = false; return; }
+                        if (info && info.length > 10000) {
+                            s._copying = false;
+                            s._copyErr = '';
+                            s.scan(fromM, forceReload);
+                        } else {
+                            file.delete({ uri: DST_MP3, complete: startCopy });
+                        }
+                    },
+                    fail: function () { startCopy(); }
+                });
             }
         });
     },
@@ -448,8 +510,13 @@ export default {
                 var rawMap = [];
                 for (var i = 0; i < fl.length; i++) {
                     var it = fl[i];
-                    if (it && it.type === 'file' && isAudio(it.uri)) {
+                    if (it && it.uri && it.type !== 'dir' && isAudio(it.uri)) {
                         var u = it.uri;
+                        if (u.indexOf('internal://') !== 0) {
+                            var sl0 = u.lastIndexOf('/');
+                            var baseFn = sl0 >= 0 ? u.substring(sl0 + 1) : u;
+                            u = DIR + '/' + baseFn;
+                        }
                         var sl = u.lastIndexOf('/');
                         var fn = sl >= 0 ? u.substring(sl + 1) : u;
                         var dt = fn.lastIndexOf('.');
@@ -464,9 +531,18 @@ export default {
                             idx = s._keys.length;
                             s._keys.push(meta.key);
                             rawMap.push([]);
-                            var sp = meta.key.indexOf(' - ');
-                            s._artists.push(sp > 0 ? meta.key.substring(0, sp) : '本地音频');
-                            s._titles.push(sp > 0 ? meta.key.substring(sp + 3) : meta.key);
+                            var builtin = null;
+                            for (var bi = 0; bi < BUILTIN_LIST.length; bi++) {
+                                if (BUILTIN_LIST[bi].k === meta.key) { builtin = BUILTIN_LIST[bi]; break; }
+                            }
+                            if (builtin) {
+                                s._artists.push(builtin.a);
+                                s._titles.push(builtin.t);
+                            } else {
+                                var sp = meta.key.indexOf(' - ');
+                                s._artists.push(sp > 0 ? meta.key.substring(0, sp) : '本地音频');
+                                s._titles.push(sp > 0 ? meta.key.substring(sp + 3) : meta.key);
+                            }
                         }
                         var slot = meta.seg >= 0 ? meta.seg : 0;
                         rawMap[idx][slot] = u;
@@ -506,8 +582,11 @@ export default {
         this.mList = '共 ' + n + ' 首';
         this.mScan = this._isBuiltin ? '当前随包内置曲库' : (fromM ? ('已扫描 ' + n + ' 首本地音频') : '扫描沙箱目录');
         this.buildListView();
-        this.syncCurPlaylist();
-        if (forceReload || !this._play) this.load(this._idx, false);
+        var s = this;
+        this.syncCurPlaylist(function () {
+            if (s._destroyed) return;
+            if (forceReload || !s._play) s.load(s._idx, false);
+        });
     },
 
     buildListView() {
@@ -621,10 +700,13 @@ export default {
         });
     },
 
-    syncCurPlaylist() {
-        if (this._destroyed || this._isBuiltin) return;
+    syncCurPlaylist(doneCb) {
+        var s = this;
+        function fin() { if (typeof doneCb === 'function') doneCb(); }
+        if (this._destroyed) { fin(); return; }
+        this._plErr = '';
         var n = this._segs ? this._segs.length : 0;
-        if (n === 0) return;
+        if (n === 0) { fin(); return; }
         var lines = '';
         var defDur = 180;
         for (var i = 0; i < n; i++) {
@@ -632,10 +714,10 @@ export default {
             if (!segs || segs.length === 0) continue;
             var t = safeCsv(this._titles[i], 30);
             var a = safeCsv(this._artists[i], 18);
-            var dur = (i === this._idx && this._dur > 1) ? Math.floor(this._dur) : defDur;
+            var dur = (this._keys[i] === 'usr_0') ? 208 : ((i === this._idx && this._dur > 1) ? Math.floor(this._dur) : defDur);
             for (var j = 0; j < segs.length; j++) {
                 var u = segs[j];
-                if (!isMp3(u)) continue;
+                if (!u || u.indexOf('internal://') !== 0 || !isMp3(u)) continue;
                 var sl = u.lastIndexOf('/');
                 var fn = sl >= 0 ? u.substring(sl + 1) : u;
                 if (this.isMediaCenter) {
@@ -645,14 +727,29 @@ export default {
                 }
             }
         }
-        if (!lines) return;
+        if (!lines) { fin(); return; }
         this._plFlip = !this._plFlip;
         var plName = this._plFlip ? 'playlist_a' : 'playlist_b';
         file.writeText({
             uri: 'internal://app/' + plName,
             text: lines,
+            append: false,
             success: function () {
-                file.writeText({ uri: CUR_PL_URI, text: plName });
+                if (s._destroyed) return;
+                file.writeText({
+                    uri: CUR_PL_URI,
+                    text: plName,
+                    append: false,
+                    success: function () { fin(); },
+                    fail: function (d, c) {
+                        s._plErr = '写单败:' + ((c !== undefined) ? c : d);
+                        fin();
+                    }
+                });
+            },
+            fail: function (d, c) {
+                s._plErr = '写单败:' + ((c !== undefined) ? c : d);
+                fin();
             }
         });
     },
@@ -686,7 +783,6 @@ export default {
         if (!segs || segIdx < 0 || segIdx >= segs.length) return;
         this._segI = segIdx;
         if (auto === true) {
-            try { if (!fromEnded) audio.stop(); } catch (e) {}
             this.startPlaybackDiag(segs[segIdx], false);
         } else if (auto === false) {
             this._play = false;
@@ -727,6 +823,11 @@ export default {
         var safeIdx = (typeof idx === "number" && !isNaN(idx)) ? idx : 0;
         this._idx = ((safeIdx % n) + n) % n;
         this._segI = 0;
+        if (this._play || this._paused) {
+            try { audio.stop(); } catch (e0) {}
+            this._play = false;
+            this._paused = false;
+        }
         this._dur = 0;
         this._paused = false;
         if (this._keys[this._idx] === 'usr_0') this._dur = 208;
@@ -735,19 +836,25 @@ export default {
         this.setProg(0);
         this.title = this._titles[this._idx];
         this.artist = this._artists[this._idx];
-        this.status = (this._isBuiltin ? '内置 · ' : '本地 · ') + (this._idx + 1) + ' / ' + n;
+        var curSegs = this._segs[this._idx];
+        var curUri = curSegs && curSegs[0] ? curSegs[0] : '';
+        if (this._plErr) this.status = this._plErr;
+        else if (curUri.indexOf('internal://') === 0) this.status = '沙箱 · ' + (this._idx + 1) + ' / ' + n;
+        else this.status = '内置 · ' + (this._idx + 1) + ' / ' + n;
         this.buildListView();
         this.loadLrc(this._keys[this._idx]);
         this.playSeg(0, auto, false);
     },
 
     toggle() {
+        if (this._copying) { this.status = '正在复制...'; return; }
+        if (this._copyErr) { this.status = this._copyErr; return; }
         if (!this._segs || this._segs.length === 0) { this.initFs(false, true); return; }
         if (this._play) {
             try { audio.pause(); } catch (e) {}
         } else {
             var segs = this._segs[this._idx];
-            var uri = (segs && segs[this._segI]) ? segs[this._segI] : '/common/usr_0.mp3';
+            var uri = (segs && segs[this._segI]) ? segs[this._segI] : DST_MP3;
             var hasSrc = false;
             try { hasSrc = Boolean(audio.src); } catch (e) {}
             var isResume = Boolean(this._paused && hasSrc);
