@@ -14,18 +14,10 @@ var MAX_ANCHOR_CHIPS = 4;
 
 // 随包内置曲目（直读 /common/，纯 ASCII 路径防构建报错）
 var BUILTIN_LIST = [
-    { k: 'demo', t: 'M3 切片演示曲', a: '内置和弦切片', s: ['/common/demo_p0.wav', '/common/demo_p1.wav', '/common/demo_p2.wav', '/common/demo_p3.wav'] },
-    { k: 'starlight', t: '星河漫步', a: '轻智能乐团', s: ['/common/starlight_p0.wav', '/common/starlight_p1.wav', '/common/starlight_p2.wav'] },
-    { k: 'rainy', t: '微雨夜航', a: '晨曦合成器', s: ['/common/rainy.wav'] },
-    { k: 'run', t: '晨跑节拍', a: '腕上律动', s: ['/common/run.wav'] }
+    { k: "usr_0", t: "Apologize", a: "OneRepublic", s: ["/common/usr_0.mp3"] }
 ];
 
-var BUILTIN_LRC = {
-    demo: '[00:00.00][#0]前奏 · 轻智能腕上 M3 律动\n[00:00.80]静态模糊背景与原生弧形进度环\n[00:01.50][#1]主歌 · 零 Seek 合规分段切片\n[00:02.30]旋转表冠可精准调节手表音量\n[00:03.00][#2]副歌 · 点此锚点立即跳转高潮\n[00:03.80]48KB 堆内存防 OOM 流式解析\n[00:04.50][#3]尾声 · 同步入驻系统播控中心\n[00:05.30]自然播完将自动切入下一首',
-    starlight: '[00:00.00][#0]序曲 · 抬头望见腕间星河\n[00:01.00]五声音阶在表盘轻轻流淌\n[00:02.00][#1]漫游 · 穿过静谧的夜空轨道\n[00:03.00]点击蓝色锚点即可瞬移段落\n[00:04.00][#2]星海 · 留下一段轻盈的回响\n[00:05.00]在低功耗芯片上稳稳绽放',
-    rainy: '[00:00.00]细雨落在深蓝色的表镜上\n[00:01.50]常规单文件同样支持同步歌词\n[00:03.00]静静聆听柔和的夜航和弦\n[00:04.50]无需切片也能顺滑播放到底',
-    run: '[00:00.00]迎着清晨微风迈开第一步\n[00:01.50]稳健节拍陪你保持核心配速\n[00:03.00]播控中心常驻抬腕即可切歌\n[00:04.50]最后冲刺感受腕上音乐律动'
-};
+var BUILTIN_LRC = {};
 
 function fmt(s) {
     if (!s || s < 0) return '00:00';
@@ -140,8 +132,8 @@ export default {
         view: 0,
         prog: 0,
         status: '正在加载...',
-        title: 'M3 切片演示曲',
-        artist: '内置和弦切片',
+        title: "Apologize",
+        artist: "OneRepublic",
         lrcMini: '暂无同步歌词',
         lrcP: '',
         lrcC: '暂无同步歌词',
