@@ -185,6 +185,10 @@ export default {
         this._volTmr = null;
         this._uiTmr = null;
         this._play = false;
+        this._srcReadOk = false;
+        this._lastErr = false;
+        this._paused = false;
+        this._diagTmr = null;
         this._retM = false;
         this._plFlip = false;
         this.bindAudio();
@@ -206,6 +210,7 @@ export default {
         transfer.destroy();
         if (this._volTmr) { clearTimeout(this._volTmr); this._volTmr = null; }
         if (this._uiTmr) { clearTimeout(this._uiTmr); this._uiTmr = null; }
+        if (this._diagTmr) { clearTimeout(this._diagTmr); this._diagTmr = null; }
         this._keys = null;
         this._segs = null;
         this._titles = null;
@@ -279,11 +284,23 @@ export default {
 
     bindAudio() {
         var s = this;
-        audio.onplay = function () { if (s._destroyed) return; s._play = true; s.btnTxt = '暂停'; };
-        audio.onpause = function () { if (s._destroyed) return; s._play = false; s.btnTxt = '播放'; };
+        audio.onplay = function () {
+            if (s._destroyed) return;
+            s._play = true;
+            s._paused = false;
+            s.btnTxt = '暂停';
+            s.status = '正在播放';
+        };
+        audio.onpause = function () {
+            if (s._destroyed) return;
+            s._play = false;
+            s._paused = true;
+            s.btnTxt = '播放';
+        };
         audio.onended = function () {
             if (s._destroyed || !s._segs) return;
             s._play = false;
+            s._paused = false;
             s.btnTxt = '播放';
             var segs = s._segs[s._idx];
             if (segs && s._segI + 1 < segs.length) {
@@ -325,10 +342,57 @@ export default {
         };
         audio.onerror = function () {
             if (s._destroyed) return;
+            s._lastErr = true;
             s._play = false;
+            s._paused = false;
             s.btnTxt = '播放';
-            s.status = '请传 MP3 音频';
+            s.status = s._srcReadOk ? '报错/src有' : '报错/src空';
         };
+    },
+
+    startPlaybackDiag(uri, isResume) {
+        this._lastErr = false;
+        if (!isResume) {
+            this._srcReadOk = false;
+            var rb = '';
+            try {
+                audio.src = uri;
+                rb = audio.src;
+            } catch (e) {
+                this.status = '设src异常';
+                return;
+            }
+            this._srcReadOk = Boolean(rb && rb.length > 0);
+        }
+        try {
+            audio.play();
+        } catch (e2) {
+            this.status = this._srcReadOk ? '播异常/有' : '播异常/空';
+            return;
+        }
+        if (this._diagTmr) clearTimeout(this._diagTmr);
+        var s = this;
+        this._diagTmr = setTimeout(function () {
+            s._diagTmr = null;
+            if (s._destroyed) return;
+            try {
+                audio.getPlayState({
+                    success: function (d) {
+                        if (s._destroyed) return;
+                        if (d && d.state === 'play') s.status = '正在播放';
+                        else s.status = (s._lastErr ? '错/' : '') + '态:' + (d ? d.state : '无') + (s._srcReadOk ? '/有' : '/空');
+                    },
+                    fail: function (data, code) {
+                        if (s._destroyed) return;
+                        var c = (code !== undefined) ? code : data;
+                        s.status = '受限:' + c + (s._srcReadOk ? '/有' : '/空');
+                    }
+                });
+            } catch (e3) {
+                if (s._destroyed) return;
+                s.status = s._srcReadOk ? '查态异常/有' : '查态异常/空';
+            }
+        }, 300);
     },
 
     initFs(fromM, forceReload) {
@@ -621,17 +685,13 @@ export default {
         var segs = this._segs[this._idx];
         if (!segs || segIdx < 0 || segIdx >= segs.length) return;
         this._segI = segIdx;
-        try {
-            if (!fromEnded) audio.stop();
-            audio.src = segs[segIdx];
-            if (auto) {
-                audio.play();
-            } else {
-                this._play = false;
-                this.btnTxt = '播放';
-            }
-        } catch (e) {
-            this.status = '音频未就绪';
+        if (auto === true) {
+            try { if (!fromEnded) audio.stop(); } catch (e) {}
+            this.startPlaybackDiag(segs[segIdx], false);
+        } else if (auto === false) {
+            this._play = false;
+            this._paused = false;
+            this.btnTxt = '播放';
         }
         var isMulti = segs.length > 1;
         var off = (isMulti && this._segOff && this._segOff[segIdx]) ? this._segOff[segIdx] : 0;
@@ -668,6 +728,8 @@ export default {
         this._idx = ((safeIdx % n) + n) % n;
         this._segI = 0;
         this._dur = 0;
+        this._paused = false;
+        if (this._keys[this._idx] === 'usr_0') this._dur = 208;
         this._lastSec = -1;
         this._lastDur = -1;
         this.setProg(0);
@@ -682,11 +744,14 @@ export default {
     toggle() {
         if (!this._segs || this._segs.length === 0) { this.initFs(false, true); return; }
         if (this._play) {
-            audio.pause();
+            try { audio.pause(); } catch (e) {}
         } else {
             var segs = this._segs[this._idx];
-            if (!audio.src && segs && segs[this._segI]) audio.src = segs[this._segI];
-            audio.play();
+            var uri = (segs && segs[this._segI]) ? segs[this._segI] : '/common/usr_0.mp3';
+            var hasSrc = false;
+            try { hasSrc = Boolean(audio.src); } catch (e) {}
+            var isResume = Boolean(this._paused && hasSrc);
+            this.startPlaybackDiag(uri, isResume);
         }
     },
 
