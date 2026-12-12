@@ -41,27 +41,41 @@ jobs:
       - name: Build native unsigned APP with official Hvigor
         run: hvigorw clean assembleApp --mode project -p product=default -p buildMode=release --no-daemon --accept-license
 
-      - name: Inspect native APP
+      - name: Align v2.2 JSON metadata only
+        id: patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE=$(find build/outputs/default -maxdepth 1 -type f -name '*.app' -print -quit)
+          if [ -z "$SOURCE" ]; then
+            echo '::error::No native .app found under build/outputs/default'
+            exit 1
+          fi
+          TARGET="${SOURCE%.app}-v22-aligned-unsigned.app"
+          python3 scripts/patch_v22_app_json.py --input "$SOURCE" --output "$TARGET"
+          echo "app_path=$TARGET" >> "$GITHUB_OUTPUT"
+
+      - name: Inspect final aligned APP
         id: inspect
         shell: bash
         run: |
           set -euo pipefail
-          APP=$(find build/outputs/default -maxdepth 1 -type f -name '*.app' -print -quit)
+          APP='${{ steps.patch.outputs.app_path }}'
           if [ -z "$APP" ]; then
-            echo '::error::No native .app found under build/outputs/default'
+            echo '::error::Aligned .app path is empty'
             exit 1
           fi
-          echo "Generated native APP: $APP"
+          echo "Generated aligned native APP: $APP"
           echo '--- unzip -l ---'
           unzip -l "$APP"
-          echo '--- native pack.info ---'
+          echo '--- final pack.info ---'
           unzip -p "$APP" pack.info
           echo
-          echo '--- native entry-default.hap/config.json ---'
+          echo '--- final entry-default.hap/config.json ---'
           unzip -p "$APP" entry-default.hap > "$RUNNER_TEMP/entry-default.hap"
           unzip -p "$RUNNER_TEMP/entry-default.hap" config.json
           echo
-          echo '--- native assets/js/default/manifest.json ---'
+          echo '--- final assets/js/default/manifest.json ---'
           unzip -p "$RUNNER_TEMP/entry-default.hap" assets/js/default/manifest.json
           echo
           echo "app_path=$APP" >> "$GITHUB_OUTPUT"
@@ -69,7 +83,7 @@ jobs:
       - name: Upload native unsigned APP
         uses: actions/upload-artifact@v4
         with:
-          name: lite-watch-starter-m3-v2.8.1-${{ github.run_number }}
+          name: lite-watch-starter-m3-v2.8.1-v22-aligned-${{ github.run_number }}
           path: ${{ steps.inspect.outputs.app_path }}
           if-no-files-found: error
           retention-days: 14
