@@ -51,7 +51,14 @@ jobs:
             echo '::error::No native .app found under build/outputs/default'
             exit 1
           fi
-          TARGET="${SOURCE%.app}-v22-aligned-unsigned.app"
+          if [ "$GITHUB_REF_NAME" = "v282-testA" ]; then
+            TARGET="build/outputs/default/v282-testA-keep-res-unsigned.app"
+          elif [ "$GITHUB_REF_NAME" = "v282-testB" ]; then
+            TARGET="build/outputs/default/v282-testB-new-icon-unsigned.app"
+          else
+            echo '::error::This comparison workflow must run on v282-testA or v282-testB'
+            exit 1
+          fi
           python3 scripts/patch_v22_app_json.py --input "$SOURCE" --output "$TARGET"
           echo "app_path=$TARGET" >> "$GITHUB_OUTPUT"
 
@@ -83,7 +90,7 @@ jobs:
       - name: Upload native unsigned APP
         uses: actions/upload-artifact@v4
         with:
-          name: lite-watch-starter-m3-v2.8.1-v22-aligned-${{ github.run_number }}
+          name: ${{ github.ref_name }}-unsigned
           path: ${{ steps.inspect.outputs.app_path }}
           if-no-files-found: error
           retention-days: 14
