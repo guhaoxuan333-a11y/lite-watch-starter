@@ -17,9 +17,17 @@
     height: 454px;
 }
 
-.poly-canvas {
+.ring-progress {
     width: 454px;
     height: 454px;
+    center-x: 227px;
+    center-y: 227px;
+    radius: 218px;
+    start-angle: 0deg;
+    total-angle: 360deg;
+    stroke-width: 10px;
+    color: #A8C7FA;
+    background-color: #2A354D;
 }
 
 .vol-crown-proxy {
@@ -61,7 +69,7 @@
     width: 224px;
     height: 30px;
     border-radius: 15px;
-    background-color: #171D28;
+    background-color: #172133;
     justify-content: center;
     align-items: center;
     margin-bottom: 10px;
@@ -71,7 +79,7 @@
     width: 204px;
     height: 22px;
     font-size: 16px;
-    color: #A8C7FA;
+    color: #C2D9FF;
     text-align: center;
     text-overflow: ellipsis;
 }
@@ -98,7 +106,7 @@
     width: 272px;
     height: 24px;
     font-size: 18px;
-    color: #9BB8EA;
+    color: #BDD4FB;
     text-align: center;
     margin-top: 4px;
     text-overflow: ellipsis;
@@ -108,7 +116,7 @@
     width: 324px;
     height: 36px;
     border-radius: 18px;
-    background-color: #121824;
+    background-color: #131E33;
     justify-content: center;
     align-items: center;
     margin-bottom: 10px;
@@ -118,7 +126,7 @@
     width: 296px;
     height: 24px;
     font-size: 18px;
-    color: #D3E3FD;
+    color: #DCE9FF;
     text-align: center;
     text-overflow: ellipsis;
 }
@@ -127,7 +135,7 @@
     width: 200px;
     height: 24px;
     font-size: 18px;
-    color: #9AA5B8;
+    color: #B4C3DB;
     text-align: center;
     margin-bottom: 14px;
 }
@@ -145,14 +153,14 @@
     width: 84px;
     height: 56px;
     border-radius: 28px;
-    background-color: #282A2F;
+    background-color: #242A36;
     justify-content: center;
     align-items: center;
 }
 
 .btn-sub-text {
     font-size: 20px;
-    color: #E2E2E9;
+    color: #E8ECF5;
 }
 
 .btn-main {
@@ -183,14 +191,14 @@
     width: 140px;
     height: 40px;
     border-radius: 20px;
-    background-color: #1D2129;
+    background-color: #191F2C;
     justify-content: center;
     align-items: center;
 }
 
 .pill-btn-text {
     font-size: 18px;
-    color: #D3DDF0;
+    color: #D7E3F8;
 }
 
 .hw-page {
@@ -433,32 +441,23 @@
 
 .hw-about-head {
     width: 368px;
-    height: 152px;
+    height: 160px;
     justify-content: center;
     align-items: center;
 }
 
 .hw-about-box {
     width: 340px;
-    height: 144px;
+    height: 152px;
     flex-direction: column;
     justify-content: center;
     align-items: center;
 }
 
-.hw-app-badge {
-    width: 68px;
-    height: 68px;
-    border-radius: 34px;
-    background-color: #0A59F7;
-    justify-content: center;
-    align-items: center;
+.hw-app-icon {
+    width: 76px;
+    height: 76px;
     margin-bottom: 8px;
-}
-
-.hw-app-badge-txt {
-    font-size: 30px;
-    color: #FFFFFF;
 }
 
 .hw-app-name {
