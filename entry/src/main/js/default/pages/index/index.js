@@ -191,6 +191,11 @@ export default {
         this._lastErr = false;
         this._paused = false;
         this._diagTmr = null;
+        this._activeSrc = '';
+        this._syncTmr = null;
+        this._lastTickTs = 0;
+        this._ignoreStopUntil = 0;
+        this._lrcKeyLoaded = '';
         this._copying = false;
         this._copyErr = '';
         this._plErr = '';
@@ -204,16 +209,19 @@ export default {
 
     onShow() {
         this.applyCrownFocus();
+        if (this._segs && this._segs.length > 0 && !this._copying) this.syncFromAudioService(null);
     },
 
     onHide() {
         this.releaseCrownFocus();
+        this.stopSyncPoll();
     },
 
     onDestroy() {
         this._destroyed = true;
         this.releaseCrownFocus();
         transfer.destroy();
+        this.stopSyncPoll();
         if (this._volTmr) { clearTimeout(this._volTmr); this._volTmr = null; }
         if (this._uiTmr) { clearTimeout(this._uiTmr); this._uiTmr = null; }
         if (this._diagTmr) { clearTimeout(this._diagTmr); this._diagTmr = null; }
@@ -229,9 +237,9 @@ export default {
         this._ancSeg = null;
         this._ancLbl = null;
         try {
-            audio.stop();
             audio.onplay = null;
             audio.onpause = null;
+            audio.onstop = null;
             audio.onended = null;
             audio.ontimeupdate = null;
             audio.onerror = null;
@@ -289,24 +297,227 @@ export default {
         }
     },
 
+    idleStatusText() {
+        if (this._plErr) return this._plErr;
+        if (!this._segs || this._segs.length === 0) return '已停止';
+        var segs = this._segs[this._idx];
+        var u = (segs && segs[0]) ? segs[0] : '';
+        if (u.indexOf('internal://') === 0) return '沙箱 · ' + (this._idx + 1) + ' / ' + this._segs.length;
+        return '内置 · ' + (this._idx + 1) + ' / ' + this._segs.length;
+    },
+
+    syncNativeLoop() {
+        var segs = (this._segs && this._segs[this._idx]) ? this._segs[this._idx] : null;
+        var nativeLoop = Boolean(this.isLoop && (!segs || segs.length <= 1));
+        try { audio.loop = nativeLoop; } catch (e) {}
+    },
+
+    matchTrackBySrc(src) {
+        if (!src || !this._segs) return null;
+        var slash = src.lastIndexOf('/');
+        var fn = (slash >= 0 ? src.substring(slash + 1) : src).toLowerCase();
+        for (var i = 0; i < this._segs.length; i++) {
+            var segs = this._segs[i];
+            if (!segs) continue;
+            for (var j = 0; j < segs.length; j++) {
+                var u = segs[j] || '';
+                var us = u.lastIndexOf('/');
+                var uFn = (us >= 0 ? u.substring(us + 1) : u).toLowerCase();
+                if (u === src || uFn === fn) return { idx: i, segI: j };
+            }
+        }
+        return null;
+    },
+
+    applyTimeUi(curSec, force) {
+        var segs = this._segs ? this._segs[this._idx] : null;
+        var isMulti = Boolean(segs && segs.length > 1);
+        var off = (isMulti && this._segOff && this._segOff[this._segI]) ? this._segOff[this._segI] : 0;
+        var c = off + ((typeof curSec === 'number' && !isNaN(curSec) && curSec > 0) ? curSec : 0);
+        var d = this._dur || 0;
+        if (d > 0) {
+            var pct = (c / d) * 100;
+            if (pct > 100) pct = 100;
+            if (force) this._prog = -1;
+            this.setProg(pct);
+        } else {
+            this.setProg(0);
+        }
+        var cSec = Math.floor(c);
+        var dSec = Math.floor(d);
+        if (force || cSec !== this._lastSec || dSec !== this._lastDur) {
+            this._lastSec = cSec;
+            this._lastDur = dSec;
+            this.timeTxt = fmt(cSec) + ' / ' + fmt(dSec);
+        }
+        this.syncLrc(c + (this._lrcOff || 0), Boolean(force));
+    },
+
+    stopSyncPoll() {
+        if (this._syncTmr) { clearInterval(this._syncTmr); this._syncTmr = null; }
+    },
+
+    startSyncPoll() {
+        this.stopSyncPoll();
+        if (this._destroyed) return;
+        var s = this;
+        this._syncTmr = setInterval(function () {
+            if (s._destroyed || !s._play) { s.stopSyncPoll(); return; }
+            if (Date.now() - s._lastTickTs < 1400) return;
+            try {
+                audio.getPlayState({
+                    success: function (d) {
+                        if (s._destroyed || !d || !s._segs || s._segs.length === 0) return;
+                        if (d.state === 'play') {
+                            var m = d.src ? s.matchTrackBySrc(d.src) : null;
+                            if (d.src && !m) {
+                                s._play = false;
+                                s._paused = false;
+                                s._activeSrc = '';
+                                s.btnTxt = '播放';
+                                s.stopSyncPoll();
+                                s.status = s.idleStatusText();
+                                return;
+                            }
+                            if (m && (m.idx !== s._idx || m.segI !== s._segI)) {
+                                s.syncFromAudioService(null);
+                                return;
+                            }
+                            if (typeof d.currentTime === 'number' && !isNaN(d.currentTime) && d.currentTime >= 0) s.applyTimeUi(d.currentTime, false);
+                        } else if (d.state === 'pause') {
+                            s._play = false;
+                            s._paused = true;
+                            s.btnTxt = '播放';
+                            s.status = '已暂停';
+                            s.stopSyncPoll();
+                            if (typeof d.currentTime === 'number' && !isNaN(d.currentTime) && d.currentTime >= 0) s.applyTimeUi(d.currentTime, true);
+                        } else if (d.state === 'stop') {
+                            s._play = false;
+                            s._paused = false;
+                            s._activeSrc = '';
+                            s.btnTxt = '播放';
+                            s.stopSyncPoll();
+                            s.applyTimeUi(0, true);
+                            s.status = s.idleStatusText();
+                        }
+                    }
+                });
+            } catch (e) {}
+        }, 1000);
+    },
+
+    syncFromAudioService(doneCb) {
+        var s = this;
+        function fin(act) { if (typeof doneCb === 'function') doneCb(Boolean(act)); }
+        if (this._destroyed || !this._segs || this._segs.length === 0) { fin(false); return; }
+        try {
+            audio.getPlayState({
+                success: function (d) {
+                    if (s._destroyed || !s._segs || s._segs.length === 0) return;
+                    var st = d ? d.state : '';
+                    if (st === 'play' || st === 'pause') {
+                        var dSrc = (d && d.src) ? d.src : '';
+                        var m = dSrc ? s.matchTrackBySrc(dSrc) : null;
+                        if (dSrc.length > 0 && !m) {
+                            if (s._play || s._paused) {
+                                s._play = false;
+                                s._paused = false;
+                                s._activeSrc = '';
+                                s.btnTxt = '播放';
+                                s.stopSyncPoll();
+                                s.status = s.idleStatusText();
+                            }
+                            fin(false);
+                            return;
+                        }
+                        var changed = false;
+                        if (m) {
+                            changed = s._idx !== m.idx || s._segI !== m.segI;
+                            s._idx = m.idx;
+                            s._segI = m.segI;
+                        }
+                        if (typeof d.volume === 'number' && !isNaN(d.volume) && d.volume >= 0 && d.volume <= 1) {
+                            s.vol = Math.max(0, Math.min(100, Math.round(d.volume * 100)));
+                            s.volTxt = '音量 ' + s.vol + '%';
+                        }
+                        var curSegs = s._segs[s._idx];
+                        if (typeof d.loop === 'boolean' && (!curSegs || curSegs.length <= 1)) {
+                            s.isLoop = d.loop;
+                            s.mLoop = s.isLoop ? '单曲循环' : '列表循环';
+                        }
+                        s.title = s._titles[s._idx];
+                        s.artist = s._artists[s._idx];
+                        if (changed) s._dur = 0;
+                        var ad = 0;
+                        try { ad = audio.duration; } catch (eD) {}
+                        if (typeof ad === 'number' && !isNaN(ad) && ad > 0) s._dur = ad;
+                        else if (s._keys[s._idx] === 'usr_0') s._dur = 208;
+                        if (changed || !s.list || s.list.length === 0) s.buildListView();
+                        if (changed || s._lrcKeyLoaded !== s._keys[s._idx]) s.loadLrc(s._keys[s._idx]);
+                        s._activeSrc = dSrc || (s._segs[s._idx] ? s._segs[s._idx][s._segI] : '');
+                        s._play = st === 'play';
+                        s._paused = st === 'pause';
+                        s.btnTxt = s._play ? '暂停' : '播放';
+                        s.status = s._play ? '正在播放' : '已暂停';
+                        var ct = (typeof d.currentTime === 'number' && !isNaN(d.currentTime) && d.currentTime >= 0) ? d.currentTime : 0;
+                        s.applyTimeUi(ct, true);
+                        if (s._play) s.startSyncPoll();
+                        else s.stopSyncPoll();
+                        fin(true);
+                    } else {
+                        if (s._play || s._paused) {
+                            s._play = false;
+                            s._paused = false;
+                            s._activeSrc = '';
+                            s.btnTxt = '播放';
+                            s.stopSyncPoll();
+                            s.applyTimeUi(0, true);
+                            s.status = s.idleStatusText();
+                        }
+                        fin(false);
+                    }
+                },
+                fail: function () { fin(false); }
+            });
+        } catch (e) { fin(false); }
+    },
+
     bindAudio() {
         var s = this;
         audio.onplay = function () {
             if (s._destroyed) return;
+            s._lastTickTs = Date.now();
             s._play = true;
             s._paused = false;
             s.btnTxt = '暂停';
             s.status = '正在播放';
+            s.startSyncPoll();
         };
         audio.onpause = function () {
             if (s._destroyed) return;
             if (s._diagTmr) { clearTimeout(s._diagTmr); s._diagTmr = null; }
+            s.stopSyncPoll();
             s._play = false;
             s._paused = true;
             s.btnTxt = '播放';
+            s.status = '已暂停';
+        };
+        audio.onstop = function () {
+            if (s._destroyed) return;
+            if (Date.now() < s._ignoreStopUntil) return;
+            if (s._diagTmr) { clearTimeout(s._diagTmr); s._diagTmr = null; }
+            s._play = false;
+            s._paused = false;
+            s._activeSrc = '';
+            s.btnTxt = '播放';
+            s.stopSyncPoll();
+            s.applyTimeUi(0, true);
+            s.status = s.idleStatusText();
         };
         audio.onended = function () {
             if (s._destroyed || !s._segs) return;
+            if (s._diagTmr) { clearTimeout(s._diagTmr); s._diagTmr = null; }
+            s.stopSyncPoll();
             s._play = false;
             s._paused = false;
             s.btnTxt = '播放';
@@ -321,35 +532,26 @@ export default {
         };
         audio.ontimeupdate = function () {
             if (s._destroyed || !s._segs) return;
+            s._lastTickTs = Date.now();
+            var ad = 0;
+            try { ad = audio.duration; } catch (eD) {}
             var segs = s._segs[s._idx];
             var isMulti = Boolean(segs && segs.length > 1);
             var off = (isMulti && s._segOff && s._segOff[s._segI]) ? s._segOff[s._segI] : 0;
-            var c = off + (audio.currentTime || 0);
-            var ad = audio.duration || 0;
-            if (ad > 0) {
+            if (typeof ad === 'number' && !isNaN(ad) && ad > 0) {
                 if (isMulti) {
                     if (off + ad > s._dur) s._dur = off + ad;
                 } else if (s._dur <= 0) {
                     s._dur = ad;
                 }
             }
-            var d = s._dur;
-            if (d > 0) {
-                var pct = (c / d) * 100;
-                if (pct > 100) pct = 100;
-                s.setProg(pct);
-            }
-            var cSec = Math.floor(c);
-            var dSec = Math.floor(d);
-            if (cSec !== s._lastSec || dSec !== s._lastDur) {
-                s._lastSec = cSec;
-                s._lastDur = dSec;
-                s.timeTxt = fmt(cSec) + ' / ' + fmt(dSec);
-            }
-            s.syncLrc(c + (s._lrcOff || 0), false);
+            var ct = 0;
+            try { ct = audio.currentTime; } catch (eC) {}
+            s.applyTimeUi(ct, false);
         };
         audio.onerror = function () {
             if (s._destroyed) return;
+            s.stopSyncPoll();
             s._lastErr = true;
             s._play = false;
             s._paused = false;
@@ -360,6 +562,7 @@ export default {
 
     startPlaybackDiag(uri, isResume) {
         if (!isResume && (this._play || this._paused)) {
+            this._ignoreStopUntil = Date.now() + 400;
             try { audio.stop(); } catch (e0) {}
         }
         this._lastErr = false;
@@ -374,10 +577,20 @@ export default {
                 return;
             }
             this._srcReadOk = Boolean(rb && rb.length > 0);
+            this._activeSrc = uri;
+        } else {
+            var rb0 = '';
+            try { rb0 = audio.src; } catch (eR) {}
+            this._srcReadOk = Boolean(rb0 && rb0.length > 0);
         }
+        this.syncNativeLoop();
         try {
             audio.play();
         } catch (e2) {
+            if (isResume && !this._srcReadOk) {
+                this.startPlaybackDiag(uri, false);
+                return;
+            }
             this.status = this._srcReadOk ? '播异常/有' : '播异常/空';
             return;
         }
@@ -390,8 +603,20 @@ export default {
                 audio.getPlayState({
                     success: function (d) {
                         if (s._destroyed) return;
-                        if (d && d.state === 'play') s.status = '正在播放';
-                        else s.status = (s._lastErr ? '错/' : '') + '态:' + (d ? d.state : '无') + (s._srcReadOk ? '/有' : '/空');
+                        if (d && d.state === 'play') {
+                            s._play = true;
+                            s._paused = false;
+                            s.btnTxt = '暂停';
+                            s.status = '正在播放';
+                            if (d.src) s._activeSrc = d.src;
+                            if (typeof d.currentTime === 'number' && !isNaN(d.currentTime) && d.currentTime >= 0) s.applyTimeUi(d.currentTime, false);
+                            s.startSyncPoll();
+                        } else if (isResume && (!d || d.state !== 'play')) {
+                            s.startPlaybackDiag(uri, false);
+                            return;
+                        } else {
+                            s.status = (s._lastErr ? '错/' : '') + '态:' + (d ? d.state : '无') + (s._srcReadOk ? '/有' : '/空');
+                        }
                     },
                     fail: function (data, code) {
                         if (s._destroyed) return;
@@ -583,9 +808,13 @@ export default {
         this.mScan = this._isBuiltin ? '当前随包内置曲库' : (fromM ? ('已扫描 ' + n + ' 首本地音频') : '扫描沙箱目录');
         this.buildListView();
         var s = this;
-        this.syncCurPlaylist(function () {
+        this.syncFromAudioService(function (isActive) {
             if (s._destroyed) return;
-            if (forceReload || !s._play) s.load(s._idx, false);
+            if (isActive === true) return;
+            s.syncCurPlaylist(function () {
+                if (s._destroyed) return;
+                if (forceReload || !s._play) s.load(s._idx, false);
+            });
         });
     },
 
@@ -611,6 +840,7 @@ export default {
         this._ancLbl.length = 0;
         this._lrcI = -1;
         this._lrcOff = 0;
+        this._lrcKeyLoaded = '';
         this.lrcMini = '暂无同步歌词';
         this.lrcP = '';
         this.lrcC = '暂无同步歌词';
@@ -682,6 +912,7 @@ export default {
 
     loadLrc(key) {
         this.clearLrc();
+        this._lrcKeyLoaded = key || '';
         if (!key) return;
         if (this._isBuiltin) {
             var bMeta = parseSegMeta(key);
@@ -787,7 +1018,10 @@ export default {
         } else if (auto === false) {
             this._play = false;
             this._paused = false;
+            this._activeSrc = '';
+            this.stopSyncPoll();
             this.btnTxt = '播放';
+            if (this.status === '正在播放' || this.status === '已暂停') this.status = this.idleStatusText();
         }
         var isMulti = segs.length > 1;
         var off = (isMulti && this._segOff && this._segOff[segIdx]) ? this._segOff[segIdx] : 0;
@@ -820,13 +1054,17 @@ export default {
         if (this._destroyed || !this._segs) return;
         var n = this._segs.length;
         if (n === 0) return;
-        var safeIdx = (typeof idx === "number" && !isNaN(idx)) ? idx : 0;
+        if (this._diagTmr) { clearTimeout(this._diagTmr); this._diagTmr = null; }
+        var safeIdx = (typeof idx === 'number' && !isNaN(idx)) ? idx : 0;
         this._idx = ((safeIdx % n) + n) % n;
         this._segI = 0;
         if (this._play || this._paused) {
+            this._ignoreStopUntil = Date.now() + 400;
             try { audio.stop(); } catch (e0) {}
             this._play = false;
             this._paused = false;
+            this._activeSrc = '';
+            this.stopSyncPoll();
         }
         this._dur = 0;
         this._paused = false;
@@ -836,13 +1074,10 @@ export default {
         this.setProg(0);
         this.title = this._titles[this._idx];
         this.artist = this._artists[this._idx];
-        var curSegs = this._segs[this._idx];
-        var curUri = curSegs && curSegs[0] ? curSegs[0] : '';
-        if (this._plErr) this.status = this._plErr;
-        else if (curUri.indexOf('internal://') === 0) this.status = '沙箱 · ' + (this._idx + 1) + ' / ' + n;
-        else this.status = '内置 · ' + (this._idx + 1) + ' / ' + n;
+        this.status = this.idleStatusText();
         this.buildListView();
         this.loadLrc(this._keys[this._idx]);
+        this.syncNativeLoop();
         this.playSeg(0, auto, false);
     },
 
@@ -852,12 +1087,19 @@ export default {
         if (!this._segs || this._segs.length === 0) { this.initFs(false, true); return; }
         if (this._play) {
             try { audio.pause(); } catch (e) {}
+            this._lastTickTs = 0;
+            if (this._diagTmr) clearTimeout(this._diagTmr);
+            var s = this;
+            this._diagTmr = setTimeout(function () {
+                s._diagTmr = null;
+                if (!s._destroyed) s.syncFromAudioService(null);
+            }, 250);
         } else {
             var segs = this._segs[this._idx];
             var uri = (segs && segs[this._segI]) ? segs[this._segI] : DST_MP3;
             var hasSrc = false;
             try { hasSrc = Boolean(audio.src); } catch (e) {}
-            var isResume = Boolean(this._paused && hasSrc);
+            var isResume = Boolean(this._paused && (hasSrc || (this._activeSrc && this._activeSrc.length > 0)));
             this.startPlaybackDiag(uri, isResume);
         }
     },
@@ -909,13 +1151,19 @@ export default {
     onLoopSw(e) {
         this.isLoop = Boolean(e && e.checked);
         this.mLoop = this.isLoop ? '单曲循环' : '列表循环';
+        this.syncNativeLoop();
     },
 
     onSliceSw(e) {
         this.isSlice = Boolean(e && e.checked);
         this.mSlice = this.isSlice ? '已开启锚点' : '单文件顺播';
+        if (this._diagTmr) { clearTimeout(this._diagTmr); this._diagTmr = null; }
+        this._ignoreStopUntil = Date.now() + 400;
         try { audio.stop(); } catch (err) {}
         this._play = false;
+        this._paused = false;
+        this._activeSrc = '';
+        this.stopSyncPoll();
         this.btnTxt = '播放';
         this._idx = 0;
         this._segI = 0;
