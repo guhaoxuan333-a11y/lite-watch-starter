@@ -9,9 +9,9 @@ var DST_MP3 = 'internal://app/music/usr_0.mp3';
 var CUR_PL_URI = 'internal://app/cur_playlist';
 var MAX_TRACKS = 16;
 var MAX_SEGS = 8;
-var MAX_LRC = 80;
+var MAX_LRC = 100;
 var MAX_LRC_CHARS = 6144;
-var MAX_LINE_LEN = 32;
+var MAX_LINE_LEN = 48;
 var MAX_ANCHOR_CHIPS = 4;
 
 // 随包内置曲目（直读 /common/，纯 ASCII 路径防构建报错）
@@ -19,7 +19,7 @@ var BUILTIN_LIST = [
     { k: 'usr_0', t: 'Apologize', a: 'OneRepublic', s: [DST_MP3] }
 ];
 
-var BUILTIN_LRC = {};
+var BUILTIN_LRC = { usr_0: '[00:33.99]Got me ten feet off the ground\n[00:40.28]And I\'m hearing what you say\n[00:42.47]But I just can\'t make a sound\n[00:47.57]You tell me that you need me\n[00:50.87]Then you go and cut me down, but wait\n[00:56.26]You tell me that you\'re sorry\n[00:58.54]Didn\'t think I\'d turn around, and say...\n[01:04.83]That it\'s too late to apologize, it\'s too late\n[01:11.94]I said it\'s too late to apologize, it\'s too late\n[01:21.45]Too late, oh\n[01:28.15]I\'d take another chance, take a fall\n[01:31.85]Take a shot for you\n[01:37.08]And I need you like a heart needs a beat\n[01:40.49]But it\'s nothing new, yeah yeah\n[01:46.39]I loved you with a fire red, now it\'s turning blue\n[01:52.49]And you say sorry like the angel\n[01:56.39]Heaven let me think was you\n[01:59.79]But I\'m afraid...\n[02:02.79]It\'s too late to apologize, it\'s too late\n[02:09.23]I said it\'s too late to apologize, it\'s too late, whoa whoa\n[02:35.37]It\'s too late to apologize, it\'s too late\n[02:44.50]I said it\'s too late to apologize, it\'s too late\n[02:53.20]I said it\'s too late to apologize, yeah, too late\n[03:00.77]I said it\'s too late to apologize, yeah, too late\n[03:13.94]Got me ten feet off the ground...' };
 
 function fmt(s) {
     if (!s || s < 0) return '00:00';
@@ -199,6 +199,11 @@ export default {
         this._playSeq = 0;
         this._stepTmr = null;
         this._resumingUri = '';
+        this._curAudioSec = 0;
+        this._justCopied = false;
+        this._initBusy = false;
+        this._initSeq = 0;
+        this._healing = false;
         this._copying = false;
         this._copyErr = '';
         this._plErr = '';
@@ -212,7 +217,7 @@ export default {
 
     onShow() {
         this.applyCrownFocus();
-        if (this._segs && this._segs.length > 0 && !this._copying) this.syncFromAudioService(null);
+        if (this._segs && this._segs.length > 0 && !this._copying && !this._initBusy && !this._justCopied && !this._stepTmr && !this._healing) this.syncFromAudioService(null);
     },
 
     onHide() {
@@ -228,6 +233,8 @@ export default {
         if (this._volTmr) { clearTimeout(this._volTmr); this._volTmr = null; }
         if (this._uiTmr) { clearTimeout(this._uiTmr); this._uiTmr = null; }
         this.cancelPendingPlay();
+        this._initSeq = (this._initSeq || 0) + 1;
+        this._initBusy = false;
         if (this._cpTmr) { clearTimeout(this._cpTmr); this._cpTmr = null; }
         this._keys = null;
         this._segs = null;
@@ -304,6 +311,7 @@ export default {
         if (this._diagTmr) { clearTimeout(this._diagTmr); this._diagTmr = null; }
         if (this._stepTmr) { clearTimeout(this._stepTmr); this._stepTmr = null; }
         this._resumingUri = '';
+        this._healing = false;
         this._playSeq = (this._playSeq || 0) + 1;
     },
 
@@ -340,6 +348,7 @@ export default {
     },
 
     applyTimeUi(curSec, force) {
+        this._curAudioSec = (typeof curSec === 'number' && !isNaN(curSec) && curSec >= 0) ? curSec : 0;
         var segs = this._segs ? this._segs[this._idx] : null;
         var isMulti = Boolean(segs && segs.length > 1);
         var off = (isMulti && this._segOff && this._segOff[this._segI]) ? this._segOff[this._segI] : 0;
@@ -420,7 +429,7 @@ export default {
         var s = this;
         function fin(act) { if (typeof doneCb === 'function') doneCb(Boolean(act)); }
         if (this._destroyed || !this._segs || this._segs.length === 0) { fin(false); return; }
-        if (this._stepTmr) { fin(true); return; }
+        if (this._stepTmr || this._healing) { fin(true); return; }
         try {
             audio.getPlayState({
                 success: function (d) {
@@ -509,7 +518,7 @@ export default {
         };
         audio.onpause = function () {
             if (s._destroyed) return;
-            if (s._resumingUri || s._stepTmr) return;
+            if (s._resumingUri || s._stepTmr || s._healing) return;
             s.cancelPendingPlay();
             s._play = false;
             s._paused = true;
@@ -523,7 +532,7 @@ export default {
         audio.onstop = function () {
             if (s._destroyed) return;
             if (Date.now() < s._ignoreStopUntil) return;
-            if (s._resumingUri || s._stepTmr) return;
+            if (s._resumingUri || s._stepTmr || s._healing) return;
             s.cancelPendingPlay();
             s._play = false;
             s._paused = false;
@@ -570,7 +579,7 @@ export default {
         };
         audio.onerror = function () {
             if (s._destroyed) return;
-            if (s._stepTmr) return;
+            if (s._stepTmr || s._healing) return;
             s._lastErr = true;
             s._play = false;
             s.stopSyncPoll();
@@ -584,7 +593,7 @@ export default {
         };
     },
 
-    startPlaybackDiag(uri, isResume, forceStop) {
+    startPlaybackDiag(uri, isResume, forceStop, healed) {
         if (this._destroyed) return;
         this.cancelPendingPlay();
         var seq = this._playSeq;
@@ -598,7 +607,7 @@ export default {
             try {
                 audio.play();
             } catch (e2) {
-                this.startPlaybackDiag(uri, false, true);
+                this.startPlaybackDiag(uri, false, true, false);
                 return;
             }
             this._diagTmr = setTimeout(function () {
@@ -619,14 +628,14 @@ export default {
                                 s.startSyncPoll();
                                 return;
                             }
-                            s.startPlaybackDiag(uri, false, true);
+                            s.startPlaybackDiag(uri, false, true, false);
                         },
                         fail: function () {
-                            if (!s._destroyed && s._playSeq === seq) s.startPlaybackDiag(uri, false, true);
+                            if (!s._destroyed && s._playSeq === seq) s.startPlaybackDiag(uri, false, true, false);
                         }
                     });
                 } catch (e3) {
-                    if (!s._destroyed && s._playSeq === seq) s.startPlaybackDiag(uri, false, true);
+                    if (!s._destroyed && s._playSeq === seq) s.startPlaybackDiag(uri, false, true, false);
                 }
             }, 450);
             return;
@@ -671,6 +680,30 @@ export default {
                                 if (d.src) s._activeSrc = d.src;
                                 if (typeof d.currentTime === 'number' && !isNaN(d.currentTime) && d.currentTime >= 0) s.applyTimeUi(d.currentTime, false);
                                 s.startSyncPoll();
+                            } else if (!healed) {
+                                s.cancelPendingPlay();
+                                s._healing = true;
+                                var hSeq = s._playSeq;
+                                s._ignoreStopUntil = Date.now() + 800;
+                                try { audio.stop(); } catch (eH) {}
+                                s._play = false;
+                                s._paused = false;
+                                s._activeSrc = '';
+                                s.stopSyncPoll();
+                                s.status = '自愈重试...';
+                                s.syncCurPlaylist(function () {
+                                    if (s._destroyed || s._playSeq !== hSeq) {
+                                        if (s._playSeq === hSeq) s._healing = false;
+                                        return;
+                                    }
+                                    s._stepTmr = setTimeout(function () {
+                                        s._stepTmr = null;
+                                        s._healing = false;
+                                        if (s._destroyed || s._playSeq !== hSeq) return;
+                                        s.startPlaybackDiag(uri, false, false, true);
+                                    }, 200);
+                                });
+                                return;
                             } else {
                                 s._play = false;
                                 s._paused = st === 'pause';
@@ -736,6 +769,7 @@ export default {
                             if (s._cpTmr) { clearTimeout(s._cpTmr); s._cpTmr = null; }
                             s._copying = false;
                             s._copyErr = '';
+                            s._justCopied = true;
                             s.scan(fromM, forceReload);
                         },
                         fail: function (data, code) {
@@ -755,6 +789,7 @@ export default {
                         if (s._destroyed) { s._copying = false; return; }
                         if (info && info.length > 10000) {
                             s._copying = false;
+                            s._justCopied = false;
                             s._copyErr = '';
                             s.scan(fromM, forceReload);
                         } else {
@@ -880,15 +915,87 @@ export default {
         this.mList = '共 ' + n + ' 首';
         this.mScan = this._isBuiltin ? '当前随包内置曲库' : (fromM ? ('已扫描 ' + n + ' 首本地音频') : '扫描沙箱目录');
         this.buildListView();
+        this.ensurePlaylistAndSync(forceReload);
+    },
+
+    ensurePlaylistAndSync(forceReload) {
         var s = this;
-        this.syncFromAudioService(function (isActive) {
-            if (s._destroyed) return;
-            if (isActive === true) return;
-            s.syncCurPlaylist(function () {
-                if (s._destroyed) return;
-                if (forceReload || !s._play) s.load(s._idx, false);
+        var needReset = Boolean(this._justCopied);
+        this._justCopied = false;
+        this._initSeq = (this._initSeq || 0) + 1;
+        var myInit = this._initSeq;
+        this._initBusy = true;
+        function runNormalSync() {
+            if (s._destroyed || s._initSeq !== myInit) return;
+            s.syncFromAudioService(function (isActive) {
+                if (s._destroyed || s._initSeq !== myInit) return;
+                if (isActive === true) {
+                    s._initBusy = false;
+                    return;
+                }
+                s.syncCurPlaylist(function () {
+                    if (s._destroyed || s._initSeq !== myInit) return;
+                    s._initBusy = false;
+                    if (forceReload || !s._play) s.load(s._idx, false);
+                });
             });
-        });
+        }
+        function runFreshReset() {
+            function writeAndLoad() {
+                if (s._destroyed || s._initSeq !== myInit) return;
+                s.syncCurPlaylist(function () {
+                    if (s._destroyed || s._initSeq !== myInit) return;
+                    s._initBusy = false;
+                    s.load(s._idx, false);
+                });
+            }
+            try {
+                audio.getPlayState({
+                    success: function (d) {
+                        if (s._destroyed || s._initSeq !== myInit) return;
+                        var st = d ? d.state : '';
+                        var isZombie = Boolean(st === 'pause' || (st === 'play' && d && d.src && s.matchTrackBySrc(d.src)));
+                        if (isZombie) {
+                            s.cancelPendingPlay();
+                            var initSeq = s._playSeq;
+                            s._ignoreStopUntil = Date.now() + 800;
+                            try { audio.stop(); } catch (e0) {}
+                            s._play = false;
+                            s._paused = false;
+                            s._activeSrc = '';
+                            s.stopSyncPoll();
+                            s._stepTmr = setTimeout(function () {
+                                s._stepTmr = null;
+                                if (s._destroyed || s._initSeq !== myInit || s._playSeq !== initSeq) {
+                                    if (s._initSeq === myInit) s._initBusy = false;
+                                    return;
+                                }
+                                writeAndLoad();
+                            }, 150);
+                        } else {
+                            writeAndLoad();
+                        }
+                    },
+                    fail: function () { writeAndLoad(); }
+                });
+            } catch (e) { writeAndLoad(); }
+        }
+        if (needReset) {
+            runFreshReset();
+        } else {
+            file.get({
+                uri: CUR_PL_URI,
+                success: function (info) {
+                    if (s._destroyed || s._initSeq !== myInit) return;
+                    if (info && info.length > 0) runNormalSync();
+                    else runFreshReset();
+                },
+                fail: function () {
+                    if (s._destroyed || s._initSeq !== myInit) return;
+                    runFreshReset();
+                }
+            });
+        }
     },
 
     buildListView() {
@@ -952,7 +1059,12 @@ export default {
                 this._lrcOff = this._segOff[singleSegId];
             }
             var curOff = isMulti ? (this._segOff[this._segI] || 0) : 0;
-            this.syncLrc(curOff + (this._lrcOff || 0) + (audio.currentTime || 0), true);
+            var rawCt = 0;
+            if (this._play || this._paused) {
+                try { rawCt = audio.currentTime; } catch (eT) {}
+            }
+            var useCt = (typeof rawCt === 'number' && !isNaN(rawCt) && rawCt > 0) ? rawCt : (this._curAudioSec || 0);
+            this.syncLrc(curOff + (this._lrcOff || 0) + useCt, true);
             this.buildAnchors();
         }
     },
@@ -987,18 +1099,21 @@ export default {
         this.clearLrc();
         this._lrcKeyLoaded = key || '';
         if (!key) return;
-        if (this._isBuiltin) {
-            var bMeta = parseSegMeta(key);
-            if (BUILTIN_LRC[bMeta.key]) this.applyParsedLrc(BUILTIN_LRC[bMeta.key], bMeta.seg);
-            return;
-        }
+        var bMeta = parseSegMeta(key);
+        if (BUILTIN_LRC[bMeta.key]) this.applyParsedLrc(BUILTIN_LRC[bMeta.key], bMeta.seg);
+        if (this._isBuiltin) return;
         var s = this;
         var expected = key;
         file.readText({
             uri: DIR + '/' + key + '.lrc',
             success: function (res) {
                 if (s._destroyed || !s._keys || s._keys[s._idx] !== expected) return;
-                s.applyParsedLrc(res ? res.text : '');
+                var txt = (res && res.text) ? res.text : '';
+                if (txt && txt.indexOf('[') >= 0) {
+                    s.clearLrc();
+                    s._lrcKeyLoaded = expected;
+                    s.applyParsedLrc(txt);
+                }
             },
             fail: function () {}
         });
@@ -1087,7 +1202,7 @@ export default {
         if (!segs || segIdx < 0 || segIdx >= segs.length) return;
         this._segI = segIdx;
         if (auto === true) {
-            this.startPlaybackDiag(segs[segIdx], false, Boolean(forceStop));
+            this.startPlaybackDiag(segs[segIdx], false, Boolean(forceStop), false);
         } else if (auto === false) {
             this._play = false;
             this._paused = false;
@@ -1145,6 +1260,7 @@ export default {
         this._lastSec = -1;
         this._lastDur = -1;
         this.setProg(0);
+        this._curAudioSec = 0;
         this.title = this._titles[this._idx];
         this.artist = this._artists[this._idx];
         this.status = this.idleStatusText();
@@ -1156,6 +1272,7 @@ export default {
 
     toggle() {
         if (this._copying) { this.status = '正在复制...'; return; }
+        if (this._initBusy) { this.status = '初始化中...'; return; }
         if (this._copyErr) { this.status = this._copyErr; return; }
         if (!this._segs || this._segs.length === 0) { this.initFs(false, true); return; }
         if (this._play) {
@@ -1170,20 +1287,21 @@ export default {
                 s.syncFromAudioService(null);
             }, 250);
         } else {
-            if (this._resumingUri || this._stepTmr) return;
+            if (this._resumingUri || this._stepTmr || this._healing) return;
             var segs = this._segs[this._idx];
             var uri = (segs && segs[this._segI]) ? segs[this._segI] : DST_MP3;
             var hasSrc = false;
             try { hasSrc = Boolean(audio.src); } catch (e) {}
             var isResume = Boolean(this._paused && (hasSrc || (this._activeSrc && this._activeSrc.length > 0)));
-            this.startPlaybackDiag(uri, isResume, false);
+            this.startPlaybackDiag(uri, isResume, false, false);
         }
     },
 
-    prev() { if (this._segs && this._segs.length > 0) this.load(this._idx - 1, true); },
-    next() { if (this._segs && this._segs.length > 0) this.load(this._idx + 1, true); },
+    prev() { if (this._copying || this._initBusy || this._healing) return; if (this._segs && this._segs.length > 0) this.load(this._idx - 1, true); },
+    next() { if (this._copying || this._initBusy || this._healing) return; if (this._segs && this._segs.length > 0) this.load(this._idx + 1, true); },
 
     pick(i) {
+        if (this._copying || this._initBusy || this._healing) return;
         this.load(i, true);
         this.goPlay();
     },
